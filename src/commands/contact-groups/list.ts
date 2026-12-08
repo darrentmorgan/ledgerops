@@ -12,6 +12,7 @@ export default class ContactGroupsList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'group-id': Flags.string({description: 'Get details for a specific contact group'}),
   }
 

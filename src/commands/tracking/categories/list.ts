@@ -12,6 +12,7 @@ export default class TrackingCategoriesList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'include-archived': Flags.boolean({description: 'Include archived categories', default: false}),
   }
 

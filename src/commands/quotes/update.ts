@@ -98,6 +98,16 @@ export default class QuotesUpdate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'quotes', sealedQuote.quoteID)
         return {resource, resultLine: `Quote updated: ${resource?.quoteNumber} (${resource?.quoteID})`}
       },
+      {
+        name: 'quote',
+        columns: [
+          {key: 'quoteID', header: 'quoteID'},
+          {key: 'quoteNumber', header: 'quoteNumber'},
+          {key: 'status', header: 'status'},
+          {key: 'total', header: 'total'},
+        ],
+        idKey: 'quoteID',
+      },
     )
   }
 }

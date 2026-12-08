@@ -78,6 +78,16 @@ export default class ContactsUpdate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'contacts', sealedContact.contactID)
         return {resource, resultLine: `Contact updated: ${resource?.name} (${resource?.contactID})`}
       },
+      {
+        name: 'contact',
+        columns: [
+          {key: 'contactID', header: 'contactID'},
+          {key: 'name', header: 'name'},
+          {key: 'emailAddress', header: 'emailAddress'},
+          {key: 'contactStatus', header: 'contactStatus'},
+        ],
+        idKey: 'contactID',
+      },
     )
   }
 }

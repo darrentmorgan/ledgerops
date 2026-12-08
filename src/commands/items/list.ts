@@ -8,6 +8,7 @@ export default class ItemsList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
   }
 
   async run(): Promise<void> {

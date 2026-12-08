@@ -73,6 +73,15 @@ export default class TrackingOptionsUpdate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'tracking-options', sealed.option.trackingOptionID)
         return {resource, resultLine: `Tracking option updated: ${resource?.name} (${resource?.trackingOptionID})`}
       },
+      {
+        name: 'trackingOption',
+        columns: [
+          {key: 'trackingOptionID', header: 'trackingOptionID'},
+          {key: 'name', header: 'name'},
+          {key: 'status', header: 'status'},
+        ],
+        idKey: 'trackingOptionID',
+      },
     )
   }
 }

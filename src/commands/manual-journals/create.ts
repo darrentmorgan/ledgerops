@@ -49,6 +49,16 @@ export default class ManualJournalsCreate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'manual-journals')
         return {resource, resultLine: `Manual journal created: ${resource?.manualJournalID}`}
       },
+      {
+        name: 'manualJournal',
+        columns: [
+          {key: 'manualJournalID', header: 'manualJournalID'},
+          {key: 'narration', header: 'narration'},
+          {key: 'status', header: 'status'},
+          {key: 'date', header: 'date'},
+        ],
+        idKey: 'manualJournalID',
+      },
     )
   }
 }

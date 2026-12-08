@@ -71,6 +71,15 @@ export default class ItemsCreate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'items')
         return {resource, resultLine: `Item created: ${resource?.code} - ${resource?.name} (${resource?.itemID})`}
       },
+      {
+        name: 'item',
+        columns: [
+          {key: 'itemID', header: 'itemID'},
+          {key: 'code', header: 'code'},
+          {key: 'name', header: 'name'},
+        ],
+        idKey: 'itemID',
+      },
     )
   }
 }

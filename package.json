@@ -120,7 +120,10 @@
     },
     "plugins": [
       "@oclif/plugin-help"
-    ]
+    ],
+    "hooks": {
+      "command_not_found": "./dist/hooks/command-not-found"
+    }
   },
   "dependencies": {
     "@inquirer/prompts": "^8.8.0",

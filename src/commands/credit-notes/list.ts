@@ -14,6 +14,7 @@ export default class CreditNotesList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'contact-id': Flags.string({description: 'Filter by contact ID'}),
     'credit-note-number': Flags.string({description: 'Filter by credit note number'}),
     page: Flags.integer({description: 'Page number', default: 1}),
@@ -55,12 +56,17 @@ export default class CreditNotesList extends BaseCommand {
 
       const where = whereClauses.length > 0 ? whereClauses.join(' AND ') : undefined
       const response = await xero.accountingApi.getCreditNotes(tenantId, undefined, where, undefined, flags.page)
-      return response.body.creditNotes ?? []
+      return {rows: response.body.creditNotes ?? [], pagination: response.body.pagination}
     })
 
-    const creditNotes = result as unknown as Record<string, unknown>[]
+    const creditNotes = result.rows as unknown as Record<string, unknown>[]
 
-    if (hasCreditNoteNumber && !flags.json) {
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputFormatted(creditNotes, this.creditNoteColumns, flags, {
+        pagination: result.pagination,
+        nested: hasCreditNoteNumber ? {key: 'lineItems', columns: this.lineItemColumns} : undefined,
+      })
+    } else if (hasCreditNoteNumber && !flags.json) {
       if (flags.csv) {
         const mergedColumns = [...this.creditNoteColumns, ...this.lineItemColumns]
         const flatRows: Record<string, unknown>[] = []

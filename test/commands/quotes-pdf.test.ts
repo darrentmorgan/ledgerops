@@ -2,6 +2,7 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {decode} from '@toon-format/toon'
 import {default as QuotesPdf} from '../../src/commands/quotes/pdf.js'
 
 /**
@@ -150,9 +151,13 @@ describe('quotes pdf validation', () => {
   it('rejects --toon as unsupported for binary output', async () => {
     const output = await runCommand(['--quote-id', SYNTHETIC_QUOTE_ID, '--toon'])
 
+    // --toon selects TOON for the refusal too: one error document on stdout, exit 2.
     expect(output.error).toBeDefined()
     expect(api.getQuoteAsPdf).not.toHaveBeenCalled()
-    expect(`${output.error?.message ?? ''}${output.stderr}`).toMatch(/toon/i)
+    expect((output.error as {oclif?: {exit?: number}}).oclif?.exit).toBe(2)
+    const answer = decode(output.stdout.toString('utf8')) as {error: string; code: string}
+    expect(answer.code).toBe('UNSUPPORTED_FORMAT')
+    expect(answer.error).toMatch(/toon/i)
   })
 })
 

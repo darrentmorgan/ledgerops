@@ -2,6 +2,7 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {decode} from '@toon-format/toon'
 import {default as PurchaseOrdersPdf} from '../../src/commands/purchase-orders/pdf.js'
 
 /**
@@ -151,9 +152,13 @@ describe('purchase-orders pdf validation', () => {
   it('rejects --toon as unsupported for binary output', async () => {
     const output = await runCommand(['--purchase-order-id', SYNTHETIC_PURCHASE_ORDER_ID, '--toon'])
 
+    // --toon selects TOON for the refusal too: one error document on stdout, exit 2.
     expect(output.error).toBeDefined()
     expect(api.getPurchaseOrderAsPdf).not.toHaveBeenCalled()
-    expect(`${output.error?.message ?? ''}${output.stderr}`).toMatch(/toon/i)
+    expect((output.error as {oclif?: {exit?: number}}).oclif?.exit).toBe(2)
+    const answer = decode(output.stdout.toString('utf8')) as {error: string; code: string}
+    expect(answer.code).toBe('UNSUPPORTED_FORMAT')
+    expect(answer.error).toMatch(/toon/i)
   })
 })
 

@@ -87,6 +87,17 @@ export default class BankTransactionsUpdate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'bank-transactions', transaction.bankTransactionID)
         return {resource, resultLine: `Bank transaction updated: ${resource?.bankTransactionID}`}
       },
+      {
+        name: 'bankTransaction',
+        columns: [
+          {key: 'bankTransactionID', header: 'bankTransactionID'},
+          {key: 'type', header: 'type'},
+          {key: 'status', header: 'status'},
+          {key: 'date', header: 'date'},
+          {key: 'total', header: 'total'},
+        ],
+        idKey: 'bankTransactionID',
+      },
     )
   }
 }

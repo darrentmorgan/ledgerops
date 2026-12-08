@@ -7,6 +7,7 @@ export default class OrgDetails extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.recordFlags,
   }
 
   async run(): Promise<void> {
@@ -17,18 +18,21 @@ export default class OrgDetails extends BaseCommand {
       return response.body.organisations ?? []
     })
 
-    this.outputFormatted(
-      result as unknown as Record<string, unknown>[],
-      [
-        {key: 'name', header: 'Name'},
-        {key: 'legalName', header: 'Legal Name'},
-        {key: 'shortCode', header: 'Short Code'},
-        {key: 'organisationType', header: 'Type'},
-        {key: 'baseCurrency', header: 'Currency'},
-        {key: 'countryCode', header: 'Country'},
-        {key: 'lineOfBusiness', header: 'Industry'},
-      ],
-      flags,
-    )
+    const columns = [
+      {key: 'name', header: 'Name'},
+      {key: 'legalName', header: 'Legal Name'},
+      {key: 'shortCode', header: 'Short Code'},
+      {key: 'organisationType', header: 'Type'},
+      {key: 'baseCurrency', header: 'Currency'},
+      {key: 'countryCode', header: 'Country'},
+      {key: 'lineOfBusiness', header: 'Industry'},
+    ]
+    const organisation = result[0] as unknown as Record<string, unknown> | undefined
+    if (this.getOutputFormat(flags) === 'toon' && organisation) {
+      this.outputRecord(organisation, columns, flags, {name: 'organisation'})
+      return
+    }
+
+    this.outputFormatted(result as unknown as Record<string, unknown>[], columns, flags)
   }
 }

@@ -227,6 +227,6 @@ export default class InvoicesBatch extends BaseCommand {
       return
     }
 
-    this.log(renderBatchResult(outcome.response, this.getOutputFormat(flags)))
+    this.log(renderBatchResult(outcome.response, this.getOutputFormat(flags), this.hintContext()))
   }
 }

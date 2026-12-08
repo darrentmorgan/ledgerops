@@ -13,6 +13,7 @@ export default class InvoicesGet extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.recordFlags,
     'invoice-id': Flags.string({description: 'Invoice ID (GUID)'}),
     'invoice-number': Flags.string({description: 'Invoice number'}),
   }
@@ -32,6 +33,15 @@ export default class InvoicesGet extends BaseCommand {
       header: 'Line Items',
       format: (v: unknown) => String(Array.isArray(v) ? v.length : 0),
     },
+  ]
+
+  private readonly lineItemColumns = [
+    {key: 'description', header: 'Description'},
+    {key: 'quantity', header: 'Qty'},
+    {key: 'unitAmount', header: 'Unit Price'},
+    {key: 'taxType', header: 'Tax Type'},
+    {key: 'accountCode', header: 'Account'},
+    {key: 'lineAmount', header: 'Amount'},
   ]
 
   async run(): Promise<void> {
@@ -59,7 +69,17 @@ export default class InvoicesGet extends BaseCommand {
       this.error('Resource not found.')
     }
 
-    if (flags.json || flags.csv || flags.toon) {
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputRecord(
+        invoice as unknown as Record<string, unknown>,
+        [{key: 'invoiceNumber', header: 'Number'}, ...this.invoiceColumns.filter(column => column.key !== 'lineItems')],
+        flags,
+        {
+          name: 'invoice',
+          nested: [{key: 'lineItems', columns: this.lineItemColumns}],
+        },
+      )
+    } else if (flags.json || flags.csv) {
       this.log(JSON.stringify(invoice, null, 2))
     } else {
       this.outputFormatted([invoice as unknown as Record<string, unknown>], this.invoiceColumns, flags)

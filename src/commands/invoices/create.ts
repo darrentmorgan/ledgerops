@@ -158,9 +158,19 @@ export default class InvoicesCreate extends BaseCommand {
     }
 
     const result = outcome.response
-    if (flags.json) {
+    const format = this.getOutputFormat(flags)
+    if (format === 'json') {
       this.log(JSON.stringify(result.resource, null, 2))
-    } else if (flags.csv || flags.toon) {
+    } else if (format === 'toon') {
+      const id = result.resource?.invoiceID as string | undefined
+      const link =
+        result.shortCode && id
+          ? invoiceType === 'ACCPAY'
+            ? billDeepLink(result.shortCode, id)
+            : invoiceDeepLink(result.shortCode, id)
+          : undefined
+      this.outputWritten('invoice', result.resource, INVOICE_RESULT_COLUMNS, {extra: link ? {link} : {}, values: {id}})
+    } else if (format === 'csv') {
       this.outputFormatted([result.resource as Record<string, unknown>], INVOICE_RESULT_COLUMNS, flags)
     } else {
       const r = result.resource

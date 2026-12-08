@@ -186,7 +186,7 @@ See [the safety model](docs/safety-model.md) and [automation](docs/automation.md
 ## Command reference
 
 Each shipped path appears once in this reference. Prefix it with `ledgerops`;
-append `--help` for arguments and flags. The 59 paths are checked against the
+append `--help` for arguments and flags. The 61 paths are checked against the
 generated [inventory](docs/xero-endpoint-inventory.md) and built help.
 Planned inventory capabilities are not commands. Plugin help is separate.
 
@@ -210,6 +210,7 @@ Planned inventory capabilities are not commands. Plugin help is separate.
 | `credit-notes pdf` | Live read | Download a credit note as a PDF from Xero (binary output; --json/--csv/--toon are not supported) |
 | `credit-notes update` | Gated mutation | Update a draft credit note in Xero (preview by default; pass --execute to dispatch) |
 | `currencies list` | Live read | List currencies in Xero |
+| `home` | Local setup or authentication | Show LedgerOps status, profiles, and next steps |
 | `invoices batch` | Gated batch | Plan a CSV batch of DRAFT invoices and run it (preview by default; pass --execute to dispatch) |
 | `invoices create` | Gated mutation | Create an invoice in Xero (preview by default; pass --execute to dispatch) |
 | `invoices get` | Live read | Get a single invoice from Xero by ID or number |
@@ -240,6 +241,7 @@ Planned inventory capabilities are not commands. Plugin help is separate.
 | `reports balance-sheet` | Live read | Generate a balance sheet report from Xero |
 | `reports profit-and-loss` | Live read | Generate a profit and loss report from Xero |
 | `reports trial-balance` | Live read | Generate a trial balance report from Xero |
+| `schema` | Local setup or authentication | Describe commands for agents: every command with whether it reads or writes, or one command's flags, arguments and examples |
 | `target apply` | Offline synthetic apply | Exercise the guarded apply path using the in-memory dry-run transport only |
 | `target plan` | Offline plan | Create a deterministic one-resource mutation preview from offline JSON |
 | `target read` | Fixture read; explicit live option | Run one bounded Tier 0 read (foundation, reporting, or matching lane) through the kernel |

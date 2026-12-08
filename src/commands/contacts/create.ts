@@ -57,11 +57,20 @@ export default class ContactsCreate extends BaseCommand {
         })
         const resource = checkDirectMutationResult(response, 'contacts')
         const shortCode = await this.getOrgShortCode(xero, tenantId)
-        const link =
-          shortCode && resource?.contactID
-            ? `\nView in Xero: ${contactDeepLink(shortCode, resource.contactID as string)}`
-            : ''
-        return {resource, resultLine: `Contact created: ${resource?.name} (${resource?.contactID})${link}`}
+        const url =
+          shortCode && resource?.contactID ? contactDeepLink(shortCode, resource.contactID as string) : undefined
+        const link = url ? `\nView in Xero: ${url}` : ''
+        return {resource, link: url, resultLine: `Contact created: ${resource?.name} (${resource?.contactID})${link}`}
+      },
+      {
+        name: 'contact',
+        columns: [
+          {key: 'contactID', header: 'contactID'},
+          {key: 'name', header: 'name'},
+          {key: 'emailAddress', header: 'emailAddress'},
+          {key: 'contactStatus', header: 'contactStatus'},
+        ],
+        idKey: 'contactID',
       },
     )
   }

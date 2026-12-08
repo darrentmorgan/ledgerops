@@ -61,7 +61,10 @@ export default class PurchaseOrdersPdf extends BaseCommand {
       this.error(caught instanceof Error ? caught.message : String(caught))
     }
 
-    if (target !== STDOUT_TARGET) {
+    if (target === STDOUT_TARGET) return
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputDocument({file: {path: result.path, bytes: result.bytesWritten}})
+    } else {
       this.log(`Wrote ${result.path} (${result.bytesWritten} bytes)`)
     }
   }

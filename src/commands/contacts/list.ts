@@ -13,6 +13,7 @@ export default class ContactsList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     search: Flags.string({description: 'Search by name, email, or contact number'}),
     page: Flags.integer({description: 'Page number', default: 1}),
   }
@@ -32,11 +33,11 @@ export default class ContactsList extends BaseCommand {
         undefined, // summaryOnly
         flags.search, // searchTerm
       )
-      return response.body.contacts ?? []
+      return {rows: response.body.contacts ?? [], pagination: response.body.pagination}
     })
 
     this.outputFormatted(
-      result as unknown as Record<string, unknown>[],
+      result.rows as unknown as Record<string, unknown>[],
       [
         {key: 'contactID', header: 'ID'},
         {key: 'name', header: 'Name'},
@@ -44,6 +45,7 @@ export default class ContactsList extends BaseCommand {
         {key: 'contactStatus', header: 'Status', format: v => formatStatus(String(v ?? ''))},
       ],
       flags,
+      {pagination: result.pagination},
     )
   }
 }

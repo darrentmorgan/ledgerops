@@ -14,6 +14,7 @@ export default class QuotesList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'contact-id': Flags.string({description: 'Filter by contact ID'}),
     'quote-number': Flags.string({description: 'Filter by quote number'}),
     page: Flags.integer({description: 'Page number', default: 1}),
@@ -62,7 +63,11 @@ export default class QuotesList extends BaseCommand {
 
     const quotes = result as unknown as Record<string, unknown>[]
 
-    if (hasQuoteNumber && !flags.json) {
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputFormatted(quotes, this.quoteColumns, flags, {
+        nested: hasQuoteNumber ? {key: 'lineItems', columns: this.lineItemColumns} : undefined,
+      })
+    } else if (hasQuoteNumber && !flags.json) {
       if (flags.csv) {
         const mergedColumns = [...this.quoteColumns, ...this.lineItemColumns]
         const flatRows: Record<string, unknown>[] = []
