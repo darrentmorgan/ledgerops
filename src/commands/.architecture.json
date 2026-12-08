@@ -143,122 +143,122 @@
     {
       "name": "runtime and formatters",
       "path": "src/lib",
-      "about": "Profile helpers, AXI/TOON rendering, payload validators, PDF downloads, deep links, report rows and output formatters"
+      "about": "Profiles, AXI output, validators and formatters"
     },
     {
       "name": "safety kernel",
       "path": "src/lib/ledgerops",
-      "about": "Preview-by-default mutation gate, batch planner and executor, offline target loader, dry-run transport and receipt sinks"
+      "about": "Mutation gate, batch engine and target executors"
     },
     {
       "name": "Xero accounting API",
-      "about": "Live Xero accounting endpoints called through xero-node"
+      "about": "REST accounting endpoints via xero-node"
     },
     {
       "name": "private operator store",
-      "about": "Named profiles in ~/.config/ledgerops/profiles.json and append-only batch receipts"
+      "about": "Profiles and append-only batch receipts"
     }
   ],
   "links": [
     {
       "from": "profile",
       "to": "private operator store",
-      "why": "adds, lists, removes and sets default connection profiles"
+      "why": "manages connection profiles"
     },
     {
       "from": "profile",
       "to": "runtime and formatters",
-      "why": "reads and updates profile configuration"
+      "why": "formats profile views"
     },
     {
       "from": "org",
       "to": "runtime and formatters",
-      "why": "authenticates and formats organisation details"
+      "why": "formats organisation details"
     },
     {
       "from": "org",
       "to": "Xero accounting API",
-      "why": "fetches the connected organisation record"
+      "why": "fetches organisation details"
     },
     {
       "from": "users",
       "to": "runtime and formatters",
-      "why": "authenticates and formats user listings"
+      "why": "formats user listings"
     },
     {
       "from": "users",
       "to": "Xero accounting API",
-      "why": "lists users in the connected organisation"
+      "why": "lists organisation users"
     },
     {
       "from": "invoices",
       "to": "runtime and formatters",
-      "why": "validates flags, reads payloads, builds deep links, saves PDFs and formats output"
+      "why": "validates payloads and saves PDFs"
     },
     {
       "from": "invoices",
       "to": "safety kernel",
-      "why": "gates create/update previews, plans CSV batches, checks live provenance and executes batches"
+      "why": "gates mutations and runs batches"
     },
     {
       "from": "invoices",
       "to": "Xero accounting API",
-      "why": "lists, fetches, downloads PDFs and dispatches invoice mutations"
+      "why": "reads and mutates invoices"
     },
     {
       "from": "invoices",
       "to": "private operator store",
-      "why": "persists batch manifests, member links and closing receipts"
+      "why": "appends batch manifests and receipts"
     },
     {
       "from": "payments",
       "to": "runtime and formatters",
-      "why": "validates payment inputs, reads payloads, builds deep links and formats output"
+      "why": "validates and formats payments"
     },
     {
       "from": "payments",
       "to": "safety kernel",
-      "why": "gates payment creation and checks single-resource mutation results"
+      "why": "gates payment creation"
     },
     {
       "from": "payments",
       "to": "Xero accounting API",
-      "why": "lists payments and dispatches single-attempt payment creation"
+      "why": "lists and creates payments"
     },
     {
       "from": "quotes",
       "to": "runtime and formatters",
-      "why": "validates quote payloads, builds deep links, downloads PDFs and formats output"
+      "why": "validates quotes and saves PDFs"
     },
     {
       "from": "quotes",
       "to": "safety kernel",
-      "why": "gates quote creation and draft updates and checks returned resources"
+      "why": "gates quote mutations"
     },
     {
       "from": "quotes",
       "to": "Xero accounting API",
-      "why": "lists, fetches, downloads PDFs and dispatches quote mutations"
+      "why": "reads and mutates quotes"
     },
     {
       "from": "credit-notes",
       "to": "runtime and formatters",
-      "why": "validates payloads, builds deep links, downloads PDFs and formats output"
+      "why": "validates notes and saves PDFs"
     },
     {
       "from": "credit-notes",
       "to": "safety kernel",
-      "why": "gates credit note creation and draft updates and checks returned resources"
+      "why": "gates credit note mutations"
     },
     {
       "from": "credit-notes",
       "to": "Xero accounting API",
-      "why": "lists, downloads PDFs and dispatches credit note mutations"
+      "why": "reads and mutates credit notes"
     },
     {
       "from": "purchase-orders",
       "to": "runtime and formatters",
-      "why": "streams and saves purchase order PDF downloads"
+      "why": "saves purchase order PDFs"
     },
     {
       "from": "purchase-orders",
@@ -268,37 +268,37 @@
     {
       "from": "bank-transactions",
       "to": "runtime and formatters",
-      "why": "validates line items, reads payloads, builds deep links and formats output"
+      "why": "validates and formats transactions"
     },
     {
       "from": "bank-transactions",
       "to": "safety kernel",
-      "why": "gates bank transaction creation and updates and checks returned resources"
+      "why": "gates bank transaction mutations"
     },
     {
       "from": "bank-transactions",
       "to": "Xero accounting API",
-      "why": "lists, fetches and dispatches bank transaction mutations"
+      "why": "reads and mutates transactions"
     },
     {
       "from": "contacts",
       "to": "runtime and formatters",
-      "why": "validates contact fields, builds deep links and formats output"
+      "why": "validates and formats contacts"
     },
     {
       "from": "contacts",
       "to": "safety kernel",
-      "why": "gates contact creation and updates and checks returned resources"
+      "why": "gates contact mutations"
     },
     {
       "from": "contacts",
       "to": "Xero accounting API",
-      "why": "lists, fetches and dispatches contact mutations"
+      "why": "reads and mutates contacts"
     },
     {
       "from": "contact-groups",
       "to": "runtime and formatters",
-      "why": "authenticates and formats contact group tables"
+      "why": "formats contact groups"
     },
     {
       "from": "contact-groups",
@@ -308,102 +308,102 @@
     {
       "from": "accounts",
       "to": "runtime and formatters",
-      "why": "validates account updates and formats chart-of-accounts output"
+      "why": "validates and formats accounts"
     },
     {
       "from": "accounts",
       "to": "safety kernel",
-      "why": "gates account updates and checks returned resources"
+      "why": "gates account updates"
     },
     {
       "from": "accounts",
       "to": "Xero accounting API",
-      "why": "lists accounts and dispatches account updates"
+      "why": "lists and updates accounts"
     },
     {
       "from": "items",
       "to": "runtime and formatters",
-      "why": "validates item payloads and formats item listings"
+      "why": "validates and formats items"
     },
     {
       "from": "items",
       "to": "safety kernel",
-      "why": "gates item creation and updates and checks returned resources"
+      "why": "gates item mutations"
     },
     {
       "from": "items",
       "to": "Xero accounting API",
-      "why": "lists items and dispatches item mutations"
+      "why": "lists and mutates items"
     },
     {
       "from": "manual-journals",
       "to": "runtime and formatters",
-      "why": "validates journal lines and formats manual journal output"
+      "why": "validates and formats journals"
     },
     {
       "from": "manual-journals",
       "to": "safety kernel",
-      "why": "gates manual journal creation and updates and checks returned resources"
+      "why": "gates manual journal mutations"
     },
     {
       "from": "manual-journals",
       "to": "Xero accounting API",
-      "why": "lists and dispatches manual journal mutations"
+      "why": "lists and mutates journals"
     },
     {
       "from": "tracking",
       "to": "runtime and formatters",
-      "why": "validates category and option inputs and formats tracking lists"
+      "why": "validates and formats tracking"
     },
     {
       "from": "tracking",
       "to": "safety kernel",
-      "why": "gates tracking category and option mutations and checks returned resources"
+      "why": "gates tracking mutations"
     },
     {
       "from": "tracking",
       "to": "Xero accounting API",
-      "why": "lists categories and dispatches tracking category and option mutations"
+      "why": "lists and mutates tracking"
     },
     {
       "from": "currencies",
       "to": "runtime and formatters",
-      "why": "authenticates and formats currency listings"
+      "why": "formats currency lists"
     },
     {
       "from": "currencies",
       "to": "Xero accounting API",
-      "why": "lists organisation currencies"
+      "why": "lists currencies"
     },
     {
       "from": "tax-rates",
       "to": "runtime and formatters",
-      "why": "authenticates and formats tax rate tables"
+      "why": "formats tax rate lists"
     },
     {
       "from": "tax-rates",
       "to": "Xero accounting API",
-      "why": "lists organisation tax rates"
+      "why": "lists tax rates"
     },
     {
       "from": "reports",
       "to": "runtime and formatters",
-      "why": "flattens Xero report sections into rows and formats output"
+      "why": "flattens and formats reports"
     },
     {
       "from": "reports",
       "to": "Xero accounting API",
-      "why": "fetches trial balance, profit and loss, balance sheet and aged reports"
+      "why": "fetches financial reports"
     },
     {
       "from": "target",
       "to": "safety kernel",
-      "why": "verifies identities, seals single-resource plans, runs bounded Tier 0 reads and rehearses dry-run guarded apply"
+      "why": "verifies, plans, reads and dry-runs"
     },
     {
       "from": "target",
       "to": "Xero accounting API",
-      "why": "verifies live Demo Company identity and executes opt-in live bounded reads"
+      "why": "runs opt-in live identity and reads"
     }
   ]
 }
