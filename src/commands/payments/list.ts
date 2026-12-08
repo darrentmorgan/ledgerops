@@ -13,6 +13,7 @@ export default class PaymentsList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'invoice-id': Flags.string({description: 'Filter by invoice ID'}),
     'invoice-number': Flags.string({description: 'Filter by invoice number'}),
     'payment-id': Flags.string({description: 'Get a specific payment'}),
@@ -27,7 +28,7 @@ export default class PaymentsList extends BaseCommand {
       if (flags['payment-id']) {
         const response = await xero.accountingApi.getPayment(tenantId, flags['payment-id'])
         const payment = response.body.payments?.[0]
-        return payment ? [payment] : []
+        return {rows: payment ? [payment] : [], pagination: undefined}
       }
 
       const whereClauses: string[] = []
@@ -43,11 +44,11 @@ export default class PaymentsList extends BaseCommand {
       const where = whereClauses.length > 0 ? whereClauses.join(' AND ') : undefined
 
       const response = await xero.accountingApi.getPayments(tenantId, undefined, where, undefined, flags.page)
-      return response.body.payments ?? []
+      return {rows: response.body.payments ?? [], pagination: response.body.pagination}
     })
 
     this.outputFormatted(
-      result as unknown as Record<string, unknown>[],
+      result.rows as unknown as Record<string, unknown>[],
       [
         {key: 'paymentID', header: 'ID'},
         {key: 'invoice.invoiceNumber', header: 'Invoice'},
@@ -57,6 +58,7 @@ export default class PaymentsList extends BaseCommand {
         {key: 'status', header: 'Status'},
       ],
       flags,
+      {pagination: result.pagination},
     )
   }
 }

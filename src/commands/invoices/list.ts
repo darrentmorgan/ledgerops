@@ -14,6 +14,7 @@ export default class InvoicesList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'contact-id': Flags.string({description: 'Filter by contact ID', multiple: true}),
     'invoice-number': Flags.string({description: 'Filter by invoice number', multiple: true}),
     page: Flags.integer({description: 'Page number', default: 1}),
@@ -62,12 +63,17 @@ export default class InvoicesList extends BaseCommand {
         false, // summaryOnly
         flags['page-size'], // pageSize
       )
-      return response.body.invoices ?? []
+      return {rows: response.body.invoices ?? [], pagination: response.body.pagination}
     })
 
-    const invoices = result as unknown as Record<string, unknown>[]
+    const invoices = result.rows as unknown as Record<string, unknown>[]
 
-    if (hasInvoiceNumber && !flags.json) {
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputFormatted(invoices, this.invoiceColumns, flags, {
+        pagination: result.pagination,
+        nested: hasInvoiceNumber ? {key: 'lineItems', columns: this.lineItemColumns} : undefined,
+      })
+    } else if (hasInvoiceNumber && !flags.json) {
       if (flags.csv) {
         const mergedColumns = [...this.invoiceColumns, ...this.lineItemColumns]
         const flatRows: Record<string, unknown>[] = []

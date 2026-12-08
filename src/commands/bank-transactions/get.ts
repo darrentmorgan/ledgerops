@@ -12,6 +12,7 @@ export default class BankTransactionsGet extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.recordFlags,
     'bank-transaction-id': Flags.string({
       description: 'Bank transaction ID',
       required: true,
@@ -40,7 +41,34 @@ export default class BankTransactionsGet extends BaseCommand {
       this.error('Resource not found.')
     }
 
-    if (flags.json) {
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputRecord(
+        transaction,
+        [
+          ...this.transactionColumns,
+          {key: 'reference', header: 'Reference'},
+          {key: 'bankAccount.name', header: 'Bank Account'},
+          {key: 'isReconciled', header: 'Reconciled'},
+        ],
+        flags,
+        {
+          name: 'bankTransaction',
+          nested: [
+            {
+              key: 'lineItems',
+              columns: [
+                {key: 'description', header: 'Description'},
+                {key: 'quantity', header: 'Qty'},
+                {key: 'unitAmount', header: 'Unit Price'},
+                {key: 'accountCode', header: 'Account'},
+                {key: 'taxType', header: 'Tax Type'},
+                {key: 'lineAmount', header: 'Amount'},
+              ],
+            },
+          ],
+        },
+      )
+    } else if (flags.json) {
       this.log(JSON.stringify(transaction, null, 2))
     } else {
       this.outputFormatted([transaction], this.transactionColumns, flags)

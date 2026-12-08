@@ -12,14 +12,21 @@ export default class ProfileRemove extends BaseCommand {
   static override examples = ['<%= config.bin %> profile remove acme-corp']
 
   async run(): Promise<void> {
-    const {args} = await this.parse(ProfileRemove)
+    const {args, flags} = await this.parse(ProfileRemove)
     const {name} = args
 
     if (!profileExists(name)) {
-      this.error(`Profile "${name}" not found.`)
+      this.error(`Profile "${name}" not found. Run "ledgerops profile list" to see available profiles.`)
     }
 
     removeProfile(name)
-    this.log(`Profile "${name}" removed.`)
+    const format = this.getOutputFormat(flags)
+    if (format === 'json') {
+      this.log(JSON.stringify({removed: name}, null, 2))
+    } else if (format === 'toon') {
+      this.outputDocument({removed: name})
+    } else {
+      this.log(`Profile "${name}" removed.`)
+    }
   }
 }

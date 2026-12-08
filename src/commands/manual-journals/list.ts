@@ -13,6 +13,7 @@ export default class ManualJournalsList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'manual-journal-id': Flags.string({description: 'Get a specific manual journal'}),
     'modified-after': Flags.string({description: 'Filter journals modified after date (YYYY-MM-DD)'}),
     page: Flags.integer({description: 'Page number'}),
@@ -25,7 +26,7 @@ export default class ManualJournalsList extends BaseCommand {
       if (flags['manual-journal-id']) {
         const response = await xero.accountingApi.getManualJournal(tenantId, flags['manual-journal-id'])
         const journal = response.body.manualJournals?.[0]
-        return journal ? [journal] : []
+        return {rows: journal ? [journal] : [], pagination: undefined}
       }
       const response = await xero.accountingApi.getManualJournals(
         tenantId,
@@ -34,11 +35,11 @@ export default class ManualJournalsList extends BaseCommand {
         undefined,
         flags.page,
       )
-      return response.body.manualJournals ?? []
+      return {rows: response.body.manualJournals ?? [], pagination: response.body.pagination}
     })
 
     this.outputFormatted(
-      result as unknown as Record<string, unknown>[],
+      result.rows as unknown as Record<string, unknown>[],
       [
         {key: 'manualJournalID', header: 'ID'},
         {key: 'narration', header: 'Narration'},
@@ -46,6 +47,7 @@ export default class ManualJournalsList extends BaseCommand {
         {key: 'status', header: 'Status', format: v => formatStatus(String(v ?? ''))},
       ],
       flags,
+      {pagination: result.pagination},
     )
   }
 }

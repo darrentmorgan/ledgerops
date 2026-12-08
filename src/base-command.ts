@@ -11,6 +11,70 @@ import {
   type MutationDescriptor,
   type MutationDescriptorSnapshot,
 } from './lib/ledgerops/mutation-gate.js'
+import {resolveErrorFormat, resolveOutputFormat, type FormatFlags} from './lib/axi/format.js'
+import {
+  hasMorePages,
+  parseFields,
+  projectRow,
+  renderDocument,
+  renderList,
+  renderRecord,
+  type Column,
+  type NestedView,
+  type PageInfo,
+} from './lib/axi/render.js'
+import {classifyError, type ErrorContext} from './lib/axi/errors.js'
+import {
+  commandPath,
+  listHints,
+  nextPageHint,
+  shellWord,
+  writtenHints,
+  type HintContext,
+  type StepValues,
+} from './lib/axi/catalog.js'
+import {READ_COMMANDS} from './lib/inventory/scanner.js'
+
+type ParsedFlags = FormatFlags & Record<string, unknown>
+
+export interface AxiListOptions {
+  /** Key the rows sit under; defaults to the command's noun, such as `invoices`. */
+  readonly name?: string
+  /** Plural noun for the empty state, such as `profiles`; defaults to the command's noun. */
+  readonly label?: string
+  /** Child records shown under each row, such as an invoice's line items. */
+  readonly nested?: NestedView
+  /** Paging metadata Xero returned; without it the `page` flag is the only paging fact. */
+  readonly pagination?: PageInfo
+  /** Values for the next-step placeholders, such as a profile `name`. */
+  readonly values?: StepValues
+}
+
+export interface AxiRecordOptions {
+  readonly name: string
+  readonly nested?: readonly NestedView[]
+}
+
+export interface AxiWriteOptions {
+  readonly name: string
+  readonly columns: readonly Column[]
+  readonly idKey: string
+  readonly number?: string
+  readonly link?: (id: string) => string
+}
+
+/** Flags that shape output or pick the target, never what a list is filtered by. */
+const NON_FILTER_FLAGS = new Set(['profile', 'client-id', 'json', 'csv', 'toon', 'fields', 'full', 'page', 'page-size'])
+
+function profileFromArgv(argv: readonly string[]): string | undefined {
+  for (let index = 0; index < argv.length; index++) {
+    const token = argv[index]
+    if (!token || token === '--') return undefined
+    if (token === '--profile' || token === '-p') return argv[index + 1]
+    if (token.startsWith('--profile=')) return token.slice('--profile='.length)
+  }
+  return undefined
+}
 
 export abstract class BaseCommand extends Command {
   static baseFlags = {
@@ -32,7 +96,7 @@ export abstract class BaseCommand extends Command {
       default: false,
     }),
     toon: Flags.boolean({
-      description: 'Output as TOON',
+      description: 'Output as TOON (the default when stdout is not a terminal)',
       default: false,
     }),
   }
@@ -45,6 +109,27 @@ export abstract class BaseCommand extends Command {
     }),
   }
 
+  /** Output controls for list commands' TOON view. */
+  static listFlags = {
+    fields: Flags.string({
+      description: 'TOON output: extra Xero fields to add to each row, comma-separated (e.g. reference,dueDate)',
+    }),
+  }
+
+  /** Output controls for single-record commands' TOON view. */
+  static recordFlags = {
+    fields: Flags.string({
+      description: 'TOON output: extra Xero fields to add, comma-separated (e.g. reference,dueDate)',
+    }),
+    full: Flags.boolean({
+      description: 'TOON output: show long text in full instead of cutting it at 500 characters',
+      default: false,
+    }),
+  }
+
+  private axiProfileName?: string
+  private axiInlineClient = false
+
   /** Commands describe and dispatch; this helper owns execution and output policy. */
   protected async runGatedMutation(
     flags: {execute?: boolean; yes?: boolean; json?: boolean; csv?: boolean; toon?: boolean},
@@ -56,7 +141,9 @@ export abstract class BaseCommand extends Command {
     ) => Promise<{
       resource: Record<string, unknown>
       resultLine: string
+      link?: string
     }>,
+    axi?: AxiWriteOptions,
   ): Promise<void> {
     try {
       const outcome = await runMutationGate(
@@ -71,16 +158,22 @@ export abstract class BaseCommand extends Command {
         },
       )
       if (!outcome.dispatched || !outcome.response) return
-      const {resource, resultLine} = outcome.response
+      const {resource, resultLine, link} = outcome.response
       const format = this.getOutputFormat(flags)
       if (format === 'table') this.log(resultLine)
       else if (format === 'json') this.log(JSON.stringify(resource, null, 2))
-      else
+      else if (format === 'toon' && axi) {
+        this.outputWriteResult(axi.name, resource, axi.columns, axi.idKey, {
+          number: axi.number,
+          link: link ? () => link : axi.link,
+        })
+      } else {
         this.outputFormatted(
           [resource],
           Object.keys(resource).map(key => ({key, header: key})),
           flags,
         )
+      }
     } catch (caught) {
       this.mutationError(caught, flags)
     }
@@ -92,6 +185,7 @@ export abstract class BaseCommand extends Command {
   } {
     // Priority 1: Explicit client-id flag
     if (flags['client-id']) {
+      this.axiInlineClient = true
       return {
         profileName: flags.profile ?? '_inline',
         clientId: flags['client-id'],
@@ -104,6 +198,7 @@ export abstract class BaseCommand extends Command {
       this.error('No profile configured. Run "ledgerops profile add <name>" to set up a profile.')
     }
 
+    this.axiProfileName = profileName
     const clientId = getProfileClientId(profileName)
     return {profileName, clientId}
   }
@@ -145,20 +240,203 @@ export abstract class BaseCommand extends Command {
     this.error(caught instanceof Error ? caught.message : String(caught))
   }
 
-  protected getOutputFormat(flags: {json?: boolean; csv?: boolean; toon?: boolean}): OutputFormat {
-    if (flags.json) return 'json'
-    if (flags.toon) return 'toon'
-    if (flags.csv) return 'csv'
-    return 'table'
+  protected getOutputFormat(flags: FormatFlags): OutputFormat {
+    return resolveOutputFormat(flags)
   }
 
   protected outputFormatted(
     data: Record<string, unknown>[],
     columns: {key: string; header: string; format?: (value: unknown) => string}[],
-    flags: {json?: boolean; csv?: boolean; toon?: boolean},
+    flags: FormatFlags & {fields?: string},
+    options: AxiListOptions = {},
   ): void {
     const format = this.getOutputFormat(flags)
+    if (format === 'toon') {
+      this.log(this.renderAxiList(data, columns, flags as ParsedFlags, options))
+      return
+    }
     this.log(formatOutput(data, columns, format))
+  }
+
+  /**
+   * One record as an AXI detail view: default columns, nested children, long text cut. A detail
+   * view answers the query, so it suggests no next step beyond `--full` when text was cut.
+   */
+  protected outputRecord(
+    record: Record<string, unknown>,
+    columns: readonly Column[],
+    flags: FormatFlags & {fields?: string; full?: boolean},
+    options: AxiRecordOptions,
+  ): void {
+    this.log(
+      renderRecord({
+        name: options.name,
+        record,
+        columns,
+        fields: parseFields(flags.fields),
+        nested: options.nested,
+        full: flags.full === true,
+        fullCommand: this.rerunWith('--full'),
+      }),
+    )
+  }
+
+  /**
+   * A write's result as an AXI record, or list of records, with the step that reads it back.
+   * `record` is what Xero returned; `columns` names the fields worth showing; `values` fills the
+   * read-back step's placeholders, such as the new record's `id`.
+   */
+  protected outputWritten(
+    name: string,
+    record: Record<string, unknown> | readonly Record<string, unknown>[] | undefined,
+    columns: readonly Column[],
+    options: {extra?: Record<string, unknown>; values?: StepValues} = {},
+  ): void {
+    const value = Array.isArray(record)
+      ? {[name]: record.map(row => projectRow(row, columns)), count: record.length}
+      : {[name]: record ? projectRow(record as Record<string, unknown>, columns) : null}
+    this.log(
+      renderDocument({...value, ...options.extra}, writtenHints(this.axiCommand, this.hintContext(), options.values)),
+    )
+  }
+
+  /**
+   * The TOON result of a command that writes to Xero as soon as it runs: the record under `name`,
+   * a Xero link when one can be built, and the read-back step filled with the record's own ID.
+   */
+  protected outputWriteResult(
+    name: string,
+    result: unknown,
+    columns: readonly Column[],
+    idKey: string,
+    options: {number?: string; link?: (id: string) => string} = {},
+  ): void {
+    const record = result as Record<string, unknown> | undefined
+    const text = (key: string | undefined) => {
+      const value = key === undefined ? undefined : record?.[key]
+      return typeof value === 'string' && value !== '' ? value : undefined
+    }
+    const id = text(idKey)
+    const link = id && options.link ? options.link(id) : undefined
+    this.outputWritten(name, record, columns, {extra: link ? {link} : {}, values: {id, number: text(options.number)}})
+  }
+
+  /** Any document in TOON with optional next steps, for commands whose answer is not a list or record. */
+  protected outputDocument(doc: Record<string, unknown>, help: readonly string[] = []): void {
+    this.log(renderDocument(doc, help))
+  }
+
+  protected get axiCommand(): string {
+    return commandPath(this.id)
+  }
+
+  protected get axiBin(): string {
+    return this.config?.bin ?? 'ledgerops'
+  }
+
+  protected hintContext(): HintContext {
+    return {bin: this.axiBin, profileArg: this.axiProfileArg()}
+  }
+
+  /** ` --profile <name>` for suggested commands, so a next step never falls back to a default. */
+  protected axiProfileArg(): string {
+    if (this.axiInlineClient) return ' --client-id <client-id>'
+    const name = this.axiProfileName ?? profileFromArgv(this.argv)
+    return name ? ` --profile ${shellWord(name)}` : ''
+  }
+
+  /** The command exactly as invoked plus one more flag, for an escape-hatch suggestion. */
+  protected rerunWith(flag: string): string {
+    const words = [this.axiBin, this.axiCommand, ...this.argv.map(shellWord)]
+    if (!this.argv.some(token => token === '--profile' || token === '-p' || token.startsWith('--profile='))) {
+      const profileArg = this.axiProfileArg().trim()
+      if (profileArg) words.push(profileArg)
+    }
+    return [...words.filter(Boolean), flag].join(' ')
+  }
+
+  /** The filter flags this list ran with, as `--flag value`, for empty states and next-page steps. */
+  protected axiFilters(flags: ParsedFlags): string[] {
+    const definitions = (this.ctor.flags ?? {}) as Record<string, {default?: unknown}>
+    const filters: string[] = []
+    for (const [name, value] of Object.entries(flags)) {
+      if (NON_FILTER_FLAGS.has(name) || value === undefined || value === false) continue
+      if (definitions[name]?.default === value) continue
+      if (value === true) {
+        filters.push(`--${name}`)
+        continue
+      }
+      const text = Array.isArray(value) ? value.join(',') : String(value)
+      filters.push(`--${name} ${shellWord(text)}`)
+    }
+    return filters
+  }
+
+  private renderAxiList(
+    data: Record<string, unknown>[],
+    columns: readonly Column[],
+    flags: ParsedFlags,
+    options: AxiListOptions,
+  ): string {
+    const command = this.axiCommand
+    const noun = command.split(' ').slice(0, -1).join(' ')
+    const label = options.label ?? (noun.replaceAll('-', ' ') || 'rows')
+    const name = options.name ?? label.replace(/ ([a-z])/g, (_match, letter: string) => letter.toUpperCase())
+    const filters = this.axiFilters(flags)
+    const pageFlag = typeof flags.page === 'number' ? flags.page : undefined
+    const pageSizeFlag = typeof flags['page-size'] === 'number' ? flags['page-size'] : undefined
+    const page: PageInfo | undefined = options.pagination
+      ? {page: pageFlag, pageSize: pageSizeFlag, ...options.pagination}
+      : pageFlag === undefined
+        ? undefined
+        : {page: pageFlag, pageSize: pageSizeFlag ?? 100}
+    const ctx = this.hintContext()
+    const help = listHints(command, data.length === 0 ? 'empty' : 'listed', ctx, options.values)
+    if (data.length > 0 && page?.page !== undefined && hasMorePages(data.length, page)) {
+      const keep = [
+        ...filters,
+        ...(pageSizeFlag !== undefined && pageSizeFlag !== this.flagDefault('page-size')
+          ? [`--page-size ${pageSizeFlag}`]
+          : []),
+      ]
+      help.push(nextPageHint(command, page.page + 1, ctx, keep))
+    }
+    return renderList({
+      name,
+      label,
+      rows: data,
+      columns,
+      fields: parseFields(flags.fields as string | undefined),
+      nested: options.nested,
+      filters,
+      page,
+      help,
+    })
+  }
+
+  private flagDefault(name: string): unknown {
+    return ((this.ctor.flags ?? {}) as Record<string, {default?: unknown}>)[name]?.default
+  }
+
+  private errorContext(): ErrorContext {
+    const command = this.axiCommand
+    const topic = command.split(' ').slice(0, -1).join(' ')
+    const listCommand = topic && READ_COMMANDS.has(`${topic} list`) ? `${topic} list` : undefined
+    const validFlags = Object.keys({...(this.ctor.baseFlags ?? {}), ...(this.ctor.flags ?? {})}).sort()
+    return {bin: this.axiBin, command, profileArg: this.axiProfileArg(), validFlags, listCommand}
+  }
+
+  /**
+   * AXI error path: when output is TOON, a failure prints one structured document on stdout -
+   * error, code and the command that fixes it - and exits 2 for a wrong invocation or 1 for an
+   * intent that cannot be met. Other formats keep their established stderr behavior.
+   */
+  override async catch(err: Error & {exitCode?: number}): Promise<unknown> {
+    const isExit = (err as {code?: unknown}).code === 'EEXIT'
+    if (isExit || resolveErrorFormat(this.argv) !== 'toon') return super.catch(err)
+    const axi = classifyError(err, this.errorContext())
+    this.log(renderDocument({error: axi.message, code: axi.code}, axi.help))
+    return this.exit(axi.exit)
   }
 
   protected async getOrgShortCode(xero: XeroClient, tenantId: string): Promise<string | undefined> {

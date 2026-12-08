@@ -10,9 +10,9 @@ and the `target` kernel retains its optional guarded execution policy.
 
 ## Summary
 
-- Implemented commands: **59** (48 reach the Xero API, 11 local/kernel/offline)
+- Implemented commands: **61** (48 reach the Xero API, 13 local/kernel/offline)
 - Target capabilities not yet implemented: **16**
-- Xero domains touched: **26**
+- Xero domains touched: **27**
 
 | Domain | Implemented | Targets (not yet implemented) |
 |---|---|---|
@@ -21,6 +21,7 @@ and the `target` kernel retains its optional guarded execution policy.
 | auth | 2 | 0 |
 | bank-transactions | 4 | 1 |
 | batch-payments | 0 | 1 |
+| cli | 2 | 0 |
 | contact-groups | 1 | 1 |
 | contacts | 4 | 1 |
 | credit-notes | 4 | 1 |
@@ -110,6 +111,15 @@ _No implemented commands._
 | Resource | Actions | Phase | Source |
 |---|---|---|---|
 | BatchPayments | read, create, delete/archive | Deferred | docs/2026-08-23_ledgerops-roadmap-v2.md endpoint matrix ("Deferred") |
+
+### cli
+
+**Implemented**
+
+| Command | Surface | Action | Xero API methods |
+|---|---|---|---|
+| `ledgerops home` | local | n/a | — |
+| `ledgerops schema` | local | n/a | — |
 
 ### contact-groups
 

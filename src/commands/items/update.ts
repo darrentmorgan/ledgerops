@@ -77,6 +77,15 @@ export default class ItemsUpdate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'items', sealedItem.itemID)
         return {resource, resultLine: `Item updated: ${resource?.code} - ${resource?.name} (${resource?.itemID})`}
       },
+      {
+        name: 'item',
+        columns: [
+          {key: 'itemID', header: 'itemID'},
+          {key: 'code', header: 'code'},
+          {key: 'name', header: 'name'},
+        ],
+        idKey: 'itemID',
+      },
     )
   }
 }

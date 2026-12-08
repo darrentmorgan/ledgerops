@@ -137,7 +137,7 @@ export function inventoryCommands(markdown) {
   if (rows.some(row => !/^ledgerops [a-z]+(?:[a-z -]*[a-z])?$/.test(row)))
     throw new Error('Inventory must use ledgerops')
   const commands = rows.map(row => row.slice('ledgerops '.length))
-  if (commands.length !== 59 || new Set(commands).size !== 59) throw new Error('Expected 59 unique inventory commands')
+  if (commands.length !== 61 || new Set(commands).size !== 61) throw new Error('Expected 61 unique inventory commands')
   return commands
 }
 export function assertParity(actual, expected) {

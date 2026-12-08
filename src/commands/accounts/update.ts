@@ -80,6 +80,17 @@ export default class AccountsUpdate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'accounts', payload.accountID as string)
         return {resource, resultLine: `Account updated: ${resource?.name} (${resource?.accountID})`}
       },
+      {
+        name: 'account',
+        columns: [
+          {key: 'accountID', header: 'accountID'},
+          {key: 'code', header: 'code'},
+          {key: 'name', header: 'name'},
+          {key: 'type', header: 'type'},
+          {key: 'status', header: 'status'},
+        ],
+        idKey: 'accountID',
+      },
     )
   }
 }

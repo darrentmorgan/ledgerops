@@ -80,6 +80,25 @@ export async function getCachedTokenSet(profileName: string, clientId?: string):
   }
 }
 
+/**
+ * Whether a profile has a sign-in cached for its current client ID, and the organisation name
+ * cached with it, read without decrypting anything: no key, keychain or network access, and no
+ * file or folder is created or re-permissioned.
+ */
+export function cachedSessionSummary(profileName: string, clientId: string): {cached: boolean; tenantName?: string} {
+  const path = tokenPath()
+  if (!existsSync(path)) return {cached: false}
+  let cache: TokenCache
+  try {
+    cache = JSON.parse(readFileSync(path, 'utf-8')) as TokenCache
+  } catch {
+    return {cached: false}
+  }
+  const entry = cache[profileName]
+  if (!entry || !clientId || entry.clientId !== clientId) return {cached: false}
+  return {cached: true, tenantName: entry.tenantName}
+}
+
 export function isTokenExpired(entry: TokenEntry): boolean {
   return Date.now() >= entry.expiresAt - TOKEN_BUFFER_MS
 }

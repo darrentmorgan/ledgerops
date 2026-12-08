@@ -109,11 +109,19 @@ export default class QuotesCreate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'quotes')
         const shortCode = await this.getOrgShortCode(xero, tenantId)
         const resultLine = `Quote created: ${resource?.quoteNumber} (${resource?.quoteID})`
-        const link =
-          shortCode && resource?.quoteID
-            ? `\nView in Xero: ${quoteDeepLink(shortCode, resource.quoteID as string)}`
-            : ''
-        return {resource, resultLine: resultLine + link}
+        const url = shortCode && resource?.quoteID ? quoteDeepLink(shortCode, resource.quoteID as string) : undefined
+        const link = url ? `\nView in Xero: ${url}` : ''
+        return {resource, link: url, resultLine: resultLine + link}
+      },
+      {
+        name: 'quote',
+        columns: [
+          {key: 'quoteID', header: 'quoteID'},
+          {key: 'quoteNumber', header: 'quoteNumber'},
+          {key: 'status', header: 'status'},
+          {key: 'total', header: 'total'},
+        ],
+        idKey: 'quoteID',
       },
     )
   }

@@ -41,9 +41,9 @@ function cli(args: string[]): string {
 }
 
 describe('public documentation against the built CLI', () => {
-  it('lists exactly the 59 shipped paths once', () => {
-    expect(reference).toHaveLength(59)
-    expect(new Set(reference).size).toBe(59)
+  it('lists exactly the 61 shipped paths once', () => {
+    expect(reference).toHaveLength(61)
+    expect(new Set(reference).size).toBe(61)
     expect([...reference].sort()).toEqual([...inventory].sort())
   })
 

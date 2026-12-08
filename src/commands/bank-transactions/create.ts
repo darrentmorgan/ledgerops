@@ -86,11 +86,23 @@ export default class BankTransactionsCreate extends BaseCommand {
         const response = await xero.accountingApi.createBankTransactions(tenantId, {bankTransactions: [transaction]})
         const resource = checkDirectMutationResult(response, 'bank-transactions')
         const shortCode = await this.getOrgShortCode(xero, tenantId)
-        const link =
+        const url =
           shortCode && resource?.bankTransactionID
-            ? `\nView in Xero: ${bankTransactionDeepLink(shortCode, resource.bankTransactionID as string)}`
-            : ''
-        return {resource, resultLine: `Bank transaction created: ${resource?.bankTransactionID}${link}`}
+            ? bankTransactionDeepLink(shortCode, resource.bankTransactionID as string)
+            : undefined
+        const link = url ? `\nView in Xero: ${url}` : ''
+        return {resource, link: url, resultLine: `Bank transaction created: ${resource?.bankTransactionID}${link}`}
+      },
+      {
+        name: 'bankTransaction',
+        columns: [
+          {key: 'bankTransactionID', header: 'bankTransactionID'},
+          {key: 'type', header: 'type'},
+          {key: 'status', header: 'status'},
+          {key: 'date', header: 'date'},
+          {key: 'total', header: 'total'},
+        ],
+        idKey: 'bankTransactionID',
       },
     )
   }

@@ -13,6 +13,7 @@ export default class ContactsGet extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.recordFlags,
     'contact-id': Flags.string({description: 'Contact ID (GUID); mutually exclusive with --contact-number'}),
     'contact-number': Flags.string({description: 'Contact number; mutually exclusive with --contact-id'}),
   }
@@ -35,6 +36,25 @@ export default class ContactsGet extends BaseCommand {
 
     if (flags.json) {
       this.log(JSON.stringify(result, null, 2))
+      return
+    }
+
+    if (this.getOutputFormat(flags) === 'toon') {
+      if (!result) this.error('Resource not found.')
+      this.outputRecord(
+        result as unknown as Record<string, unknown>,
+        [
+          {key: 'contactID', header: 'ID'},
+          {key: 'contactNumber', header: 'Contact Number'},
+          {key: 'name', header: 'Name'},
+          {key: 'emailAddress', header: 'Email'},
+          {key: 'contactStatus', header: 'Status'},
+          {key: 'isCustomer', header: 'Customer'},
+          {key: 'isSupplier', header: 'Supplier'},
+        ],
+        flags,
+        {name: 'contact'},
+      )
       return
     }
 

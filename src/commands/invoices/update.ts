@@ -101,6 +101,16 @@ export default class InvoicesUpdate extends BaseCommand {
           resultLine: `Invoice updated: ${resource?.invoiceNumber} (${resource?.invoiceID})`,
         }
       },
+      {
+        name: 'invoice',
+        columns: [
+          {key: 'invoiceID', header: 'invoiceID'},
+          {key: 'invoiceNumber', header: 'invoiceNumber'},
+          {key: 'status', header: 'status'},
+          {key: 'total', header: 'total'},
+        ],
+        idKey: 'invoiceID',
+      },
     )
   }
 }

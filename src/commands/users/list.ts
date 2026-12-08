@@ -12,6 +12,7 @@ export default class UsersList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'user-id': Flags.string({description: 'Get a specific user'}),
   }
 

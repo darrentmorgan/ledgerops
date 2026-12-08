@@ -45,6 +45,15 @@ export default class TrackingCategoriesCreate extends BaseCommand {
         const resource = checkDirectMutationResult(response, 'tracking-categories')
         return {resource, resultLine: `Tracking category created: ${resource?.name} (${resource?.trackingCategoryID})`}
       },
+      {
+        name: 'trackingCategory',
+        columns: [
+          {key: 'trackingCategoryID', header: 'trackingCategoryID'},
+          {key: 'name', header: 'name'},
+          {key: 'status', header: 'status'},
+        ],
+        idKey: 'trackingCategoryID',
+      },
     )
   }
 }

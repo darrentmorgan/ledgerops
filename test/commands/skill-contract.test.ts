@@ -44,8 +44,8 @@ function cli(args: string[]) {
 
 describe('agent adapter contract', () => {
   it('covers all shipped commands once and only the supported groups', () => {
-    expect(rows).toHaveLength(59)
-    expect(new Set(rows.map(row => row.command)).size).toBe(59)
+    expect(rows).toHaveLength(61)
+    expect(new Set(rows.map(row => row.command)).size).toBe(61)
     expect(rows.map(row => row.command).sort()).toEqual(
       inventoryCommands(readFileSync('docs/xero-endpoint-inventory.md', 'utf8')).sort(),
     )
@@ -58,7 +58,7 @@ describe('agent adapter contract', () => {
       Object: 4,
       Report: 5,
       PDF: 4,
-      'Local/auth': 6,
+      'Local/auth': 8,
       Target: 4,
     })
     expect(skill).not.toMatch(/\bxero\b|client workflows/i)
@@ -91,7 +91,7 @@ describe('agent adapter contract', () => {
         willDispatch: false,
       })
     } else if (example.id === 'skill-read-help') expect(result.stdout).toContain('USAGE')
-    else expect(result.stdout).toContain('added successfully')
+    else expect(result.stdout).toContain('name: synthetic-skill')
   })
 
   it.each(rows.filter(row => row.group === 'PDF'))('$command refuses JSON before any API call', row => {

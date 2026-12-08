@@ -157,6 +157,7 @@ field flags. Never infer file field names by stripping hyphens from flag names.
 | `credit-notes pdf` | PDF | --credit-note-id, --out |
 | `credit-notes update` | Mutation | --file, --credit-note-id, --contact-id, --date, --reference |
 | `currencies list` | Array | No command-specific input |
+| `home` | Local/auth | No command-specific input |
 | `invoices batch` | Batch | --file, --identity, --account-code, --invoice-type, --tax-type, --batch-id, --halt-policy, --ttl-ms, --source-receipt-id, --source-manifest-hash, --receipts |
 | `invoices create` | Mutation | --file, --contact-id, --type, --description, --quantity, --unit-amount, --account-code, --tax-type, --item-code, --date, --reference |
 | `invoices get` | Object | --invoice-id, --invoice-number |
@@ -187,6 +188,7 @@ field flags. Never infer file field names by stripping hyphens from flag names.
 | `reports balance-sheet` | Report | --date, --periods, --timeframe, --payments-only, --standard-layout, --tracking-option-id-1, --tracking-option-id-2 |
 | `reports profit-and-loss` | Report | --from, --to, --periods, --timeframe, --payments-only, --standard-layout |
 | `reports trial-balance` | Report | --date, --payments-only |
+| `schema` | Local/auth | &lt;command&gt; |
 | `target apply` | Target | --profile, --resource, --identity, --plan, --confirm |
 | `target plan` | Target | --profile, --resource, --identity, --input |
 | `target read` | Target | --profile, --resource, --identity, --records, --live, --query, --max-calls, --receipts |

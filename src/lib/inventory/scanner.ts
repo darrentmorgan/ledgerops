@@ -1,6 +1,6 @@
 import type {CommandSurface, ImplementedCommand, InventoryAction} from './types.js'
 
-const LOCAL_DOMAINS = new Set(['profile', 'auth'])
+const LOCAL_DOMAINS = new Set(['profile', 'auth', 'cli'])
 const KERNEL_DOMAINS = new Set(['target'])
 const OFFLINE_DOMAINS = new Set<string>()
 
@@ -13,10 +13,13 @@ const OFFLINE_DOMAINS = new Set<string>()
  * `<other-domain>/batch.ts` is not silently swept into the kernel surface;
  * an unclassified file must still fail closed.
  */
-const KERNEL_COMMANDS = new Set(['invoices batch'])
+export const KERNEL_COMMANDS: ReadonlySet<string> = new Set(['invoices batch'])
 
 /** Top-level command files that are local auth commands, not Xero API calls. */
 const AUTH_FILES = new Set(['login', 'logout'])
+
+/** Top-level command files that describe the CLI itself (home view, schema) and call no API. */
+const CLI_FILES = new Set(['home', 'schema'])
 
 /** Topic prefixes that merge into the target-capability domain of the same resource. */
 const TOPIC_DOMAIN_MAP: Record<string, string> = {
@@ -25,7 +28,7 @@ const TOPIC_DOMAIN_MAP: Record<string, string> = {
 }
 
 // Explicit full paths force every new command to receive an inventory decision.
-const CREATE_COMMANDS = new Set([
+export const CREATE_COMMANDS: ReadonlySet<string> = new Set([
   'bank-transactions create',
   'contacts create',
   'credit-notes create',
@@ -38,7 +41,7 @@ const CREATE_COMMANDS = new Set([
   'tracking categories create',
   'tracking options create',
 ])
-const UPDATE_COMMANDS = new Set([
+export const UPDATE_COMMANDS: ReadonlySet<string> = new Set([
   'accounts update',
   'bank-transactions update',
   'contacts update',
@@ -50,7 +53,7 @@ const UPDATE_COMMANDS = new Set([
   'tracking categories update',
   'tracking options update',
 ])
-const READ_COMMANDS = new Set([
+export const READ_COMMANDS: ReadonlySet<string> = new Set([
   'accounts list',
   'bank-transactions get',
   'bank-transactions list',
@@ -95,6 +98,7 @@ function classifyDomain(prefix: string[], file: string): string {
   }
   if (prefix[0] !== undefined) return prefix[0]
   if (AUTH_FILES.has(file)) return 'auth'
+  if (CLI_FILES.has(file)) return 'cli'
   return file
 }
 

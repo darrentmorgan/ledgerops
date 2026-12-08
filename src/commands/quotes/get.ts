@@ -12,6 +12,7 @@ export default class QuotesGet extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.recordFlags,
     'quote-id': Flags.string({description: 'Quote ID (GUID)'}),
   }
 
@@ -29,6 +30,15 @@ export default class QuotesGet extends BaseCommand {
       header: 'Line Items',
       format: (v: unknown) => String(Array.isArray(v) ? v.length : 0),
     },
+  ]
+
+  private readonly lineItemColumns = [
+    {key: 'description', header: 'Description'},
+    {key: 'quantity', header: 'Qty'},
+    {key: 'unitAmount', header: 'Unit Price'},
+    {key: 'taxType', header: 'Tax Type'},
+    {key: 'accountCode', header: 'Account'},
+    {key: 'lineAmount', header: 'Amount'},
   ]
 
   async run(): Promise<void> {
@@ -49,7 +59,17 @@ export default class QuotesGet extends BaseCommand {
       this.error('Resource not found.')
     }
 
-    if (flags.json || flags.csv || flags.toon) {
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputRecord(
+        quote as unknown as Record<string, unknown>,
+        this.quoteColumns.filter(column => column.key !== 'lineItems'),
+        flags,
+        {
+          name: 'quote',
+          nested: [{key: 'lineItems', columns: this.lineItemColumns}],
+        },
+      )
+    } else if (flags.json || flags.csv) {
       this.log(JSON.stringify(quote, null, 2))
     } else {
       this.outputFormatted([quote as unknown as Record<string, unknown>], this.quoteColumns, flags)

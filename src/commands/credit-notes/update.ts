@@ -93,6 +93,17 @@ export default class CreditNotesUpdate extends BaseCommand {
           resultLine: `Credit note updated: ${resource?.creditNoteNumber ?? 'Draft'} (${resource?.creditNoteID})`,
         }
       },
+      {
+        name: 'creditNote',
+        columns: [
+          {key: 'creditNoteID', header: 'creditNoteID'},
+          {key: 'creditNoteNumber', header: 'creditNoteNumber'},
+          {key: 'status', header: 'status'},
+          {key: 'total', header: 'total'},
+        ],
+        idKey: 'creditNoteID',
+        number: 'creditNoteNumber',
+      },
     )
   }
 }

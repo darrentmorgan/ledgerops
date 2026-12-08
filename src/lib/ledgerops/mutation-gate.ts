@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {createInterface} from 'node:readline/promises'
 import {formatOutput, type OutputFormat} from '../formatters.js'
+import {renderDocument} from '../axi/render.js'
 
 export const MUTATION_PREVIEW_SCHEMA_VERSION = 'ledgerops.mutation-preview.v1'
 
@@ -204,7 +205,13 @@ export function renderMutationPreview(descriptor: MutationDescriptor, format: Ou
   if (format === 'table') {
     return renderPreviewText(descriptor).join('\n')
   }
-  if (format === 'csv' || format === 'toon') {
+  if (format === 'toon') {
+    // The next step names no file or profile so the same payload always renders the same bytes.
+    return renderDocument({mutationPreview: {...mutationPreview(descriptor), summary: descriptor.summary}}, [
+      'Re-run this exact command with --execute added to send this one mutation to Xero; nothing was sent',
+    ])
+  }
+  if (format === 'csv') {
     return formatOutput(
       [mutationPreview(descriptor) as unknown as Record<string, unknown>],
       MUTATION_PREVIEW_COLUMNS,

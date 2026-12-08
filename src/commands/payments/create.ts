@@ -124,9 +124,14 @@ export default class PaymentsCreate extends BaseCommand {
     }
 
     const result = outcome.response
-    if (flags.json) {
+    const format = this.getOutputFormat(flags)
+    if (format === 'json') {
       this.log(JSON.stringify(result.resource, null, 2))
-    } else if (flags.csv || flags.toon) {
+    } else if (format === 'toon') {
+      const id = result.resource?.paymentID as string | undefined
+      const link = result.shortCode && id ? paymentDeepLink(result.shortCode, id) : undefined
+      this.outputWritten('payment', result.resource, PAYMENT_RESULT_COLUMNS, {extra: link ? {link} : {}, values: {id}})
+    } else if (format === 'csv') {
       this.outputFormatted([result.resource as Record<string, unknown>], PAYMENT_RESULT_COLUMNS, flags)
     } else {
       const r = result.resource

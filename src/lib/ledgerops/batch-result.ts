@@ -1,4 +1,5 @@
 import type {OutputFormat} from '../formatters.js'
+import {renderDocument} from '../axi/render.js'
 import type {AuditReasonCode, BatchItemOutcome, BatchReceiptCounts} from './types.js'
 import type {BatchExecutionSuccess} from './batch-executor.js'
 
@@ -187,11 +188,25 @@ export function renderBatchResultText(result: BatchResult): readonly string[] {
 
 /**
  * Renders the batch result for a caller. `table` (the interactive default)
- * stays plain-language human text; every other format is the stable, versioned
- * JSON alone — nothing else on the line, so machine mode never has to be
- * parsed out of a human sentence.
+ * stays plain-language human text; `toon` is the same versioned record as one
+ * TOON document, with a next step only when the run is uncertain; every other
+ * format is the stable, versioned JSON alone - nothing else on the line, so
+ * machine mode never has to be parsed out of a human sentence.
  */
-export function renderBatchResult(result: BatchResult, format: OutputFormat = 'table'): string {
+export function renderBatchResult(
+  result: BatchResult,
+  format: OutputFormat = 'table',
+  hint: {bin: string; profileArg: string} = {bin: 'ledgerops', profileArg: ''},
+): string {
   if (format === 'table') return renderBatchResultText(result).join('\n')
+  if (format === 'toon') {
+    const help =
+      result.runState === 'CLOSED'
+        ? []
+        : [
+            `The run outcome is uncertain: check each member that was not accepted with \`${hint.bin} invoices list --invoice-number <number>${hint.profileArg}\` before treating this batch as done`,
+          ]
+    return renderDocument({batchResult: result as unknown as Record<string, unknown>}, help)
+  }
   return JSON.stringify(result, null, 2)
 }

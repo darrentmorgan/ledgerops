@@ -96,14 +96,27 @@ export default class CreditNotesCreate extends BaseCommand {
         })
         const resource = checkDirectMutationResult(response, 'credit-notes')
         const shortCode = await this.getOrgShortCode(xero, tenantId)
-        const link =
+        const url =
           shortCode && resource?.creditNoteID
-            ? `\nView in Xero: ${creditNoteDeepLink(shortCode, resource.creditNoteID as string)}`
-            : ''
+            ? creditNoteDeepLink(shortCode, resource.creditNoteID as string)
+            : undefined
+        const link = url ? `\nView in Xero: ${url}` : ''
         return {
           resource,
+          link: url,
           resultLine: `Credit note created: ${resource?.creditNoteNumber ?? 'Draft'} (${resource?.creditNoteID})${link}`,
         }
+      },
+      {
+        name: 'creditNote',
+        columns: [
+          {key: 'creditNoteID', header: 'creditNoteID'},
+          {key: 'creditNoteNumber', header: 'creditNoteNumber'},
+          {key: 'status', header: 'status'},
+          {key: 'total', header: 'total'},
+        ],
+        idKey: 'creditNoteID',
+        number: 'creditNoteNumber',
       },
     )
   }

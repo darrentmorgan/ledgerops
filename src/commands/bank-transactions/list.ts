@@ -14,6 +14,7 @@ export default class BankTransactionsList extends BaseCommand {
 
   static override flags = {
     ...BaseCommand.baseFlags,
+    ...BaseCommand.listFlags,
     'bank-account-id': Flags.string({description: 'Filter by bank account ID'}),
     'bank-transaction-id': Flags.string({description: 'Filter by bank transaction ID'}),
     page: Flags.integer({description: 'Page number', default: 1}),
@@ -54,12 +55,17 @@ export default class BankTransactionsList extends BaseCommand {
 
       const where = whereClauses.length > 0 ? whereClauses.join(' AND ') : undefined
       const response = await xero.accountingApi.getBankTransactions(tenantId, undefined, where, undefined, flags.page)
-      return response.body.bankTransactions ?? []
+      return {rows: response.body.bankTransactions ?? [], pagination: response.body.pagination}
     })
 
-    const transactions = result as unknown as Record<string, unknown>[]
+    const transactions = result.rows as unknown as Record<string, unknown>[]
 
-    if (hasTransactionId && !flags.json) {
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputFormatted(transactions, this.transactionColumns, flags, {
+        pagination: result.pagination,
+        nested: hasTransactionId ? {key: 'lineItems', columns: this.lineItemColumns} : undefined,
+      })
+    } else if (hasTransactionId && !flags.json) {
       if (flags.csv) {
         const mergedColumns = [...this.transactionColumns, ...this.lineItemColumns]
         const flatRows: Record<string, unknown>[] = []

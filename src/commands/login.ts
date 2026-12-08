@@ -32,10 +32,20 @@ export default class Login extends BaseCommand {
     const {flags} = await this.parse(Login)
     const {profileName, clientId} = this.resolveCredentials(flags)
 
-    this.log('Opening browser for Xero login...')
+    const toon = this.getOutputFormat(flags) === 'toon'
+    // Progress goes to stderr in TOON mode so stdout stays one document.
+    if (toon) this.logToStderr('Opening browser for Xero login...')
+    else this.log('Opening browser for Xero login...')
 
     const {tokenSet, tenantId, tenantName} = await performLogin(clientId, flags.scope)
     await cacheTokenSet(profileName, tokenSet, tenantId, tenantName, clientId)
+
+    if (toon) {
+      this.outputDocument({loggedIn: {profile: profileName, organisation: sanitizeTerminalText(tenantName)}}, [
+        `Run \`${this.axiBin} org details${this.axiProfileArg()}\` to confirm the organisation before any other call`,
+      ])
+      return
+    }
 
     this.log(`Logged in to ${sanitizeTerminalText(tenantName)}`)
   }
