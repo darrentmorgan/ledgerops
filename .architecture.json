@@ -1,0 +1,106 @@
+{
+  "name": "LedgerOps",
+  "about": "A Node.js CLI exposing the practical Xero API via PKCE OAuth, with BaseCommand in src/ wiring commands to the runtime, AXI output layer and safety kernel.",
+  "parts": [
+    {
+      "name": "bin",
+      "path": "bin",
+      "about": "Installed and source CLI entrypoints"
+    },
+    {
+      "name": "commands",
+      "path": "src/commands",
+      "about": "Oclif commands for discovery, profiles, PKCE login, direct Xero operations, invoice batches and guarded target runs"
+    },
+    {
+      "name": "hooks",
+      "path": "src/hooks",
+      "about": "Oclif command-not-found hook for command suggestions and exit codes"
+    },
+    {
+      "name": "lib",
+      "path": "src/lib",
+      "about": "PKCE OAuth, encrypted token cache, Xero client, AXI/TOON output, validators, inventory and safety kernel"
+    },
+    {
+      "name": "scripts",
+      "path": "scripts",
+      "about": "Offline rehearsal, tarball checks and package smoke tests"
+    }
+  ],
+  "outside": [
+    {
+      "name": "Xero accounting API",
+      "about": "REST accounting endpoints via xero-node"
+    },
+    {
+      "name": "Xero identity",
+      "about": "PKCE OAuth and tenant connections"
+    },
+    {
+      "name": "private operator store",
+      "about": "Profiles, tokens and audit receipts"
+    },
+    {
+      "name": "OS keychain and browser",
+      "about": "System keyring and local login browser"
+    }
+  ],
+  "links": [
+    {
+      "from": "bin",
+      "to": "commands",
+      "why": "dispatches CLI commands"
+    },
+    {
+      "from": "bin",
+      "to": "hooks",
+      "why": "routes unknown commands"
+    },
+    {
+      "from": "hooks",
+      "to": "lib",
+      "why": "suggests commands and formats errors"
+    },
+    {
+      "from": "commands",
+      "to": "lib",
+      "why": "gates mutations and formats output"
+    },
+    {
+      "from": "commands",
+      "to": "Xero accounting API",
+      "why": "reads and mutates resources"
+    },
+    {
+      "from": "lib",
+      "to": "Xero accounting API",
+      "why": "runs authenticated calls and checks"
+    },
+    {
+      "from": "lib",
+      "to": "Xero identity",
+      "why": "exchanges PKCE tokens and tenants"
+    },
+    {
+      "from": "lib",
+      "to": "private operator store",
+      "why": "keeps profiles, tokens and receipts"
+    },
+    {
+      "from": "lib",
+      "to": "OS keychain and browser",
+      "why": "reads keys and opens login"
+    },
+    {
+      "from": "scripts",
+      "to": "lib",
+      "why": "rehearses offline safety contracts"
+    },
+    {
+      "from": "scripts",
+      "to": "bin",
+      "why": "smoke-tests the packed CLI"
+    }
+  ]
+}
