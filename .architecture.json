@@ -1,0 +1,106 @@
+{
+  "name": "LedgerOps",
+  "about": "A Node.js CLI exposing the practical Xero API via PKCE OAuth, with BaseCommand in src/ wiring commands to the runtime, AXI output layer and safety kernel.",
+  "parts": [
+    {
+      "name": "bin",
+      "path": "bin",
+      "about": "Installed and source CLI entrypoints that hand arguments to oclif"
+    },
+    {
+      "name": "commands",
+      "path": "src/commands",
+      "about": "Oclif commands for home and schema discovery, profiles, PKCE login, direct reads, gated mutations, invoice batches and guarded target runs"
+    },
+    {
+      "name": "hooks",
+      "path": "src/hooks",
+      "about": "Oclif command-not-found hook that suggests matching commands and emits structured exit codes"
+    },
+    {
+      "name": "lib",
+      "path": "src/lib",
+      "about": "PKCE OAuth login, AES-256-GCM token cache, Xero client calls, AXI/TOON rendering, formatters, validators, endpoint inventory and the safety kernel"
+    },
+    {
+      "name": "scripts",
+      "path": "scripts",
+      "about": "Offline demo rehearsal, npm tarball checks and installed-package smoke verification"
+    }
+  ],
+  "outside": [
+    {
+      "name": "Xero accounting API",
+      "about": "Xero's REST accounting endpoints reached through xero-node"
+    },
+    {
+      "name": "Xero identity and connections",
+      "about": "Xero's PKCE OAuth authorize, token exchange and tenant connections endpoints"
+    },
+    {
+      "name": "private operator store",
+      "about": "Profiles, encrypted tokens, key files and append-only JSONL audit receipts in ~/.config/ledgerops"
+    },
+    {
+      "name": "OS keychain and browser",
+      "about": "The system keyring for AES-256-GCM keys and the local browser opened during PKCE login"
+    }
+  ],
+  "links": [
+    {
+      "from": "bin",
+      "to": "commands",
+      "why": "dispatches CLI invocations and bare home runs through oclif"
+    },
+    {
+      "from": "bin",
+      "to": "hooks",
+      "why": "routes unknown commands through oclif's command-not-found hook"
+    },
+    {
+      "from": "hooks",
+      "to": "lib",
+      "why": "looks up similar commands in the AXI catalog and renders structured errors"
+    },
+    {
+      "from": "commands",
+      "to": "lib",
+      "why": "resolves profiles, validates payloads, gates mutations, runs batches and formats output"
+    },
+    {
+      "from": "commands",
+      "to": "Xero accounting API",
+      "why": "reads and dispatches accounting resources through the bound client"
+    },
+    {
+      "from": "lib",
+      "to": "Xero accounting API",
+      "why": "sends authenticated reads, single-attempt mutations and live target checks"
+    },
+    {
+      "from": "lib",
+      "to": "Xero identity and connections",
+      "why": "exchanges PKCE authorization codes, refreshes tokens and lists connected tenants"
+    },
+    {
+      "from": "lib",
+      "to": "private operator store",
+      "why": "reads profiles, caches encrypted tokens and appends write-ahead audit receipts"
+    },
+    {
+      "from": "lib",
+      "to": "OS keychain and browser",
+      "why": "stores or reads the encryption key and opens the PKCE login URL"
+    },
+    {
+      "from": "scripts",
+      "to": "lib",
+      "why": "rehearses offline target, mutation gate and invoice batch contracts"
+    },
+    {
+      "from": "scripts",
+      "to": "bin",
+      "why": "runs the packed ledgerops executable under a no-network smoke guard"
+    }
+  ]
+}

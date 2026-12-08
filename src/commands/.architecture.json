@@ -1,0 +1,409 @@
+{
+  "name": "commands",
+  "about": "Oclif commands: home.ts, schema.ts, login.ts and logout.ts handle discovery and PKCE browser sessions at this level, while resource folders expose Xero operations and guarded target commands.",
+  "groups": [
+    {
+      "name": "Profiles and organisation",
+      "why": "Configures local connection profiles and inspects the connected Xero organisation and users"
+    },
+    {
+      "name": "Receivables, payables and cash",
+      "why": "Reads, downloads PDFs and runs gated mutations or CSV batches on commercial documents and bank activity"
+    },
+    {
+      "name": "Contacts",
+      "why": "Lists, inspects and runs gated mutations on customer and supplier records"
+    },
+    {
+      "name": "Chart of accounts and ledger setup",
+      "why": "Reads reference lists and runs gated updates on accounts, items, manual journals and tracking"
+    },
+    {
+      "name": "Reports and guarded target",
+      "why": "Generates financial reports and runs the optional guarded target verify, plan, read and apply pipeline"
+    }
+  ],
+  "parts": [
+    {
+      "name": "profile",
+      "path": "src/commands/profile",
+      "about": "Add, list, remove and set default Xero connection profiles",
+      "group": "Profiles and organisation"
+    },
+    {
+      "name": "org",
+      "path": "src/commands/org",
+      "about": "Show connected Xero organisation details",
+      "group": "Profiles and organisation"
+    },
+    {
+      "name": "users",
+      "path": "src/commands/users",
+      "about": "List users in the connected Xero organisation",
+      "group": "Profiles and organisation"
+    },
+    {
+      "name": "invoices",
+      "path": "src/commands/invoices",
+      "about": "List, inspect, download PDFs, gate create/update mutations and execute CSV draft invoice batches",
+      "group": "Receivables, payables and cash"
+    },
+    {
+      "name": "payments",
+      "path": "src/commands/payments",
+      "about": "List payments and run gated payment creation against invoices",
+      "group": "Receivables, payables and cash"
+    },
+    {
+      "name": "quotes",
+      "path": "src/commands/quotes",
+      "about": "List, inspect, download PDFs and run gated create/update mutations on quotes",
+      "group": "Receivables, payables and cash"
+    },
+    {
+      "name": "credit-notes",
+      "path": "src/commands/credit-notes",
+      "about": "List, download PDFs and run gated create/update mutations on credit notes",
+      "group": "Receivables, payables and cash"
+    },
+    {
+      "name": "purchase-orders",
+      "path": "src/commands/purchase-orders",
+      "about": "Download purchase order PDFs",
+      "group": "Receivables, payables and cash"
+    },
+    {
+      "name": "bank-transactions",
+      "path": "src/commands/bank-transactions",
+      "about": "List, inspect and run gated create/update mutations on bank transactions",
+      "group": "Receivables, payables and cash"
+    },
+    {
+      "name": "contacts",
+      "path": "src/commands/contacts",
+      "about": "List, inspect and run gated create/update mutations on contacts",
+      "group": "Contacts"
+    },
+    {
+      "name": "contact-groups",
+      "path": "src/commands/contact-groups",
+      "about": "List contact groups",
+      "group": "Contacts"
+    },
+    {
+      "name": "accounts",
+      "path": "src/commands/accounts",
+      "about": "List chart-of-accounts entries and run gated account updates",
+      "group": "Chart of accounts and ledger setup"
+    },
+    {
+      "name": "items",
+      "path": "src/commands/items",
+      "about": "List inventory/service items and run gated create/update mutations",
+      "group": "Chart of accounts and ledger setup"
+    },
+    {
+      "name": "manual-journals",
+      "path": "src/commands/manual-journals",
+      "about": "List manual journals and run gated create/update mutations",
+      "group": "Chart of accounts and ledger setup"
+    },
+    {
+      "name": "tracking",
+      "path": "src/commands/tracking",
+      "about": "List tracking categories and run gated category and option mutations",
+      "group": "Chart of accounts and ledger setup"
+    },
+    {
+      "name": "currencies",
+      "path": "src/commands/currencies",
+      "about": "List configured currencies",
+      "group": "Chart of accounts and ledger setup"
+    },
+    {
+      "name": "tax-rates",
+      "path": "src/commands/tax-rates",
+      "about": "List organisation tax rates",
+      "group": "Chart of accounts and ledger setup"
+    },
+    {
+      "name": "reports",
+      "path": "src/commands/reports",
+      "about": "Generate trial balance, profit and loss, balance sheet, aged payables and aged receivables reports",
+      "group": "Reports and guarded target"
+    },
+    {
+      "name": "target",
+      "path": "src/commands/target",
+      "about": "Verify target identities, seal single-resource plans, run bounded Tier 0 reads and rehearse dry-run guarded apply",
+      "group": "Reports and guarded target"
+    }
+  ],
+  "outside": [
+    {
+      "name": "runtime and formatters",
+      "path": "src/lib",
+      "about": "Profile helpers, AXI/TOON rendering, payload validators, PDF downloads, deep links, report rows and output formatters"
+    },
+    {
+      "name": "safety kernel",
+      "path": "src/lib/ledgerops",
+      "about": "Preview-by-default mutation gate, batch planner and executor, offline target loader, dry-run transport and receipt sinks"
+    },
+    {
+      "name": "Xero accounting API",
+      "about": "Live Xero accounting endpoints called through xero-node"
+    },
+    {
+      "name": "private operator store",
+      "about": "Named profiles in ~/.config/ledgerops/profiles.json and append-only batch receipts"
+    }
+  ],
+  "links": [
+    {
+      "from": "profile",
+      "to": "private operator store",
+      "why": "adds, lists, removes and sets default connection profiles"
+    },
+    {
+      "from": "profile",
+      "to": "runtime and formatters",
+      "why": "reads and updates profile configuration"
+    },
+    {
+      "from": "org",
+      "to": "runtime and formatters",
+      "why": "authenticates and formats organisation details"
+    },
+    {
+      "from": "org",
+      "to": "Xero accounting API",
+      "why": "fetches the connected organisation record"
+    },
+    {
+      "from": "users",
+      "to": "runtime and formatters",
+      "why": "authenticates and formats user listings"
+    },
+    {
+      "from": "users",
+      "to": "Xero accounting API",
+      "why": "lists users in the connected organisation"
+    },
+    {
+      "from": "invoices",
+      "to": "runtime and formatters",
+      "why": "validates flags, reads payloads, builds deep links, saves PDFs and formats output"
+    },
+    {
+      "from": "invoices",
+      "to": "safety kernel",
+      "why": "gates create/update previews, plans CSV batches, checks live provenance and executes batches"
+    },
+    {
+      "from": "invoices",
+      "to": "Xero accounting API",
+      "why": "lists, fetches, downloads PDFs and dispatches invoice mutations"
+    },
+    {
+      "from": "invoices",
+      "to": "private operator store",
+      "why": "persists batch manifests, member links and closing receipts"
+    },
+    {
+      "from": "payments",
+      "to": "runtime and formatters",
+      "why": "validates payment inputs, reads payloads, builds deep links and formats output"
+    },
+    {
+      "from": "payments",
+      "to": "safety kernel",
+      "why": "gates payment creation and checks single-resource mutation results"
+    },
+    {
+      "from": "payments",
+      "to": "Xero accounting API",
+      "why": "lists payments and dispatches single-attempt payment creation"
+    },
+    {
+      "from": "quotes",
+      "to": "runtime and formatters",
+      "why": "validates quote payloads, builds deep links, downloads PDFs and formats output"
+    },
+    {
+      "from": "quotes",
+      "to": "safety kernel",
+      "why": "gates quote creation and draft updates and checks returned resources"
+    },
+    {
+      "from": "quotes",
+      "to": "Xero accounting API",
+      "why": "lists, fetches, downloads PDFs and dispatches quote mutations"
+    },
+    {
+      "from": "credit-notes",
+      "to": "runtime and formatters",
+      "why": "validates payloads, builds deep links, downloads PDFs and formats output"
+    },
+    {
+      "from": "credit-notes",
+      "to": "safety kernel",
+      "why": "gates credit note creation and draft updates and checks returned resources"
+    },
+    {
+      "from": "credit-notes",
+      "to": "Xero accounting API",
+      "why": "lists, downloads PDFs and dispatches credit note mutations"
+    },
+    {
+      "from": "purchase-orders",
+      "to": "runtime and formatters",
+      "why": "streams and saves purchase order PDF downloads"
+    },
+    {
+      "from": "purchase-orders",
+      "to": "Xero accounting API",
+      "why": "downloads purchase order PDFs"
+    },
+    {
+      "from": "bank-transactions",
+      "to": "runtime and formatters",
+      "why": "validates line items, reads payloads, builds deep links and formats output"
+    },
+    {
+      "from": "bank-transactions",
+      "to": "safety kernel",
+      "why": "gates bank transaction creation and updates and checks returned resources"
+    },
+    {
+      "from": "bank-transactions",
+      "to": "Xero accounting API",
+      "why": "lists, fetches and dispatches bank transaction mutations"
+    },
+    {
+      "from": "contacts",
+      "to": "runtime and formatters",
+      "why": "validates contact fields, builds deep links and formats output"
+    },
+    {
+      "from": "contacts",
+      "to": "safety kernel",
+      "why": "gates contact creation and updates and checks returned resources"
+    },
+    {
+      "from": "contacts",
+      "to": "Xero accounting API",
+      "why": "lists, fetches and dispatches contact mutations"
+    },
+    {
+      "from": "contact-groups",
+      "to": "runtime and formatters",
+      "why": "authenticates and formats contact group tables"
+    },
+    {
+      "from": "contact-groups",
+      "to": "Xero accounting API",
+      "why": "lists contact groups"
+    },
+    {
+      "from": "accounts",
+      "to": "runtime and formatters",
+      "why": "validates account updates and formats chart-of-accounts output"
+    },
+    {
+      "from": "accounts",
+      "to": "safety kernel",
+      "why": "gates account updates and checks returned resources"
+    },
+    {
+      "from": "accounts",
+      "to": "Xero accounting API",
+      "why": "lists accounts and dispatches account updates"
+    },
+    {
+      "from": "items",
+      "to": "runtime and formatters",
+      "why": "validates item payloads and formats item listings"
+    },
+    {
+      "from": "items",
+      "to": "safety kernel",
+      "why": "gates item creation and updates and checks returned resources"
+    },
+    {
+      "from": "items",
+      "to": "Xero accounting API",
+      "why": "lists items and dispatches item mutations"
+    },
+    {
+      "from": "manual-journals",
+      "to": "runtime and formatters",
+      "why": "validates journal lines and formats manual journal output"
+    },
+    {
+      "from": "manual-journals",
+      "to": "safety kernel",
+      "why": "gates manual journal creation and updates and checks returned resources"
+    },
+    {
+      "from": "manual-journals",
+      "to": "Xero accounting API",
+      "why": "lists and dispatches manual journal mutations"
+    },
+    {
+      "from": "tracking",
+      "to": "runtime and formatters",
+      "why": "validates category and option inputs and formats tracking lists"
+    },
+    {
+      "from": "tracking",
+      "to": "safety kernel",
+      "why": "gates tracking category and option mutations and checks returned resources"
+    },
+    {
+      "from": "tracking",
+      "to": "Xero accounting API",
+      "why": "lists categories and dispatches tracking category and option mutations"
+    },
+    {
+      "from": "currencies",
+      "to": "runtime and formatters",
+      "why": "authenticates and formats currency listings"
+    },
+    {
+      "from": "currencies",
+      "to": "Xero accounting API",
+      "why": "lists organisation currencies"
+    },
+    {
+      "from": "tax-rates",
+      "to": "runtime and formatters",
+      "why": "authenticates and formats tax rate tables"
+    },
+    {
+      "from": "tax-rates",
+      "to": "Xero accounting API",
+      "why": "lists organisation tax rates"
+    },
+    {
+      "from": "reports",
+      "to": "runtime and formatters",
+      "why": "flattens Xero report sections into rows and formats output"
+    },
+    {
+      "from": "reports",
+      "to": "Xero accounting API",
+      "why": "fetches trial balance, profit and loss, balance sheet and aged reports"
+    },
+    {
+      "from": "target",
+      "to": "safety kernel",
+      "why": "verifies identities, seals single-resource plans, runs bounded Tier 0 reads and rehearses dry-run guarded apply"
+    },
+    {
+      "from": "target",
+      "to": "Xero accounting API",
+      "why": "verifies live Demo Company identity and executes opt-in live bounded reads"
+    }
+  ]
+}

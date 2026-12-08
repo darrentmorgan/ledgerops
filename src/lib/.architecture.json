@@ -1,0 +1,278 @@
+{
+  "name": "lib",
+  "about": "Shared runtime modules (oauth.ts, auth.ts, crypto.ts, profiles.ts, xero-client.ts, formatters.ts and validators.ts) beside the safety kernel, AXI output layer and endpoint inventory generator.",
+  "parts": [
+    {
+      "name": "ledgerops",
+      "path": "src/lib/ledgerops",
+      "about": "The safety kernel: preview-by-default mutation gate, signed records, target bindings, guard, one-shot and batch executors, read lanes, transports and write-ahead receipts"
+    },
+    {
+      "name": "axi",
+      "path": "src/lib/axi",
+      "about": "Agent-native TOON output, command catalog, field projection, paging hints, profile status views and structured exit-code errors"
+    },
+    {
+      "name": "inventory",
+      "path": "src/lib/inventory",
+      "about": "Scans command sources against planned Xero capabilities and renders docs/xero-endpoint-inventory.md"
+    }
+  ],
+  "outside": [
+    {
+      "name": "commands",
+      "path": "src/commands",
+      "about": "Oclif commands that call the runtime, AXI layer and safety kernel"
+    },
+    {
+      "name": "hooks",
+      "path": "src/hooks",
+      "about": "Oclif command-not-found hook"
+    },
+    {
+      "name": "scripts",
+      "path": "scripts",
+      "about": "Offline contract rehearsal and package checks"
+    },
+    {
+      "name": "docs",
+      "about": "Generated Xero endpoint inventory markdown in docs/"
+    },
+    {
+      "name": "Xero accounting API",
+      "about": "Live accounting endpoints reached by xero-live-identity, xero-live-read and xero-live-draft"
+    },
+    {
+      "name": "private operator store",
+      "about": "Profiles, encrypted tokens and append-only JSONL audit receipts in ~/.config/ledgerops"
+    }
+  ],
+  "links": [
+    {
+      "from": "commands",
+      "to": "ledgerops",
+      "why": "runs the preview-by-default mutation gate, invoice batches and guarded target operations"
+    },
+    {
+      "from": "commands",
+      "to": "axi",
+      "why": "renders TOON output, home overview, command schemas, paging hints and structured errors"
+    },
+    {
+      "from": "hooks",
+      "to": "axi",
+      "why": "suggests closest commands from the catalog and formats unknown-command errors"
+    },
+    {
+      "from": "scripts",
+      "to": "ledgerops",
+      "why": "exercises offline target planning, mutation previews and batch manifests"
+    },
+    {
+      "from": "ledgerops",
+      "to": "axi",
+      "why": "renders mutation previews and batch results as TOON documents with next-step hints"
+    },
+    {
+      "from": "axi",
+      "to": "inventory",
+      "why": "builds the runtime command and flag catalog from the command scanner"
+    },
+    {
+      "from": "axi",
+      "to": "private operator store",
+      "why": "inspects configured profiles and cached token status for the home overview"
+    },
+    {
+      "from": "inventory",
+      "to": "commands",
+      "why": "scans command files and flags to list implemented capabilities"
+    },
+    {
+      "from": "inventory",
+      "to": "docs",
+      "why": "writes docs/xero-endpoint-inventory.md"
+    },
+    {
+      "from": "ledgerops",
+      "to": "Xero accounting API",
+      "why": "verifies Demo Company identity, runs bounded reads and dispatches live draft invoices"
+    },
+    {
+      "from": "ledgerops",
+      "to": "private operator store",
+      "why": "resolves profile tokens and appends write-ahead intents, batch links and audit receipts"
+    }
+  ],
+  "machines": [
+    {
+      "name": "a gated mutation",
+      "in": "ledgerops",
+      "about": "The preview-by-default mutation gate in mutation-gate.ts that every direct mutation and invoice batch runs through",
+      "states": ["snapshot", "previewed", "awaiting confirmation", "refused", "dispatched"],
+      "moves": [
+        {
+          "from": "snapshot",
+          "to": "refused",
+          "why": "a sealed manifestDigest does not match the payload",
+          "by": "ledgerops"
+        },
+        {
+          "from": "snapshot",
+          "to": "previewed",
+          "why": "--execute was not passed",
+          "by": "commands"
+        },
+        {
+          "from": "snapshot",
+          "to": "awaiting confirmation",
+          "why": "--execute runs interactively without --yes",
+          "by": "commands"
+        },
+        {
+          "from": "awaiting confirmation",
+          "to": "refused",
+          "why": "the operator answers anything other than yes",
+          "by": "ledgerops"
+        },
+        {
+          "from": "awaiting confirmation",
+          "to": "dispatched",
+          "why": "the operator confirms yes",
+          "by": "ledgerops"
+        },
+        {
+          "from": "snapshot",
+          "to": "dispatched",
+          "why": "--execute runs with --yes or structured/non-TTY output",
+          "by": "commands"
+        }
+      ]
+    },
+    {
+      "name": "a guarded mutation",
+      "in": "ledgerops",
+      "about": "One single-resource guarded execution in executor.ts, from guard and write-ahead intent to one dispatch, one read-back and an audit receipt",
+      "states": [
+        "evaluating guard",
+        "attempted",
+        "accepted",
+        "VERIFIED",
+        "MISMATCH",
+        "MISSING",
+        "AMBIGUOUS",
+        "STOP",
+        "UNCERTAIN"
+      ],
+      "moves": [
+        {
+          "from": "evaluating guard",
+          "to": "STOP",
+          "why": "guard check, transport binding or write-ahead intent fails before dispatch",
+          "by": "ledgerops"
+        },
+        {
+          "from": "evaluating guard",
+          "to": "attempted",
+          "why": "guard passes and write-ahead intent is persisted",
+          "by": "private operator store"
+        },
+        {
+          "from": "attempted",
+          "to": "UNCERTAIN",
+          "why": "transport rejects or throws with unknown remote state",
+          "by": "Xero accounting API"
+        },
+        {
+          "from": "attempted",
+          "to": "accepted",
+          "why": "transport accepts the single dispatch",
+          "by": "Xero accounting API"
+        },
+        {
+          "from": "accepted",
+          "to": "VERIFIED",
+          "why": "read-back matches the signed expectation and authority keys",
+          "by": "ledgerops"
+        },
+        {
+          "from": "accepted",
+          "to": "MISMATCH",
+          "why": "read-back record differs from the expected digest or authority field",
+          "by": "ledgerops"
+        },
+        {
+          "from": "accepted",
+          "to": "MISSING",
+          "why": "read-back finds zero matching records",
+          "by": "ledgerops"
+        },
+        {
+          "from": "accepted",
+          "to": "AMBIGUOUS",
+          "why": "read-back finds more than one record",
+          "by": "ledgerops"
+        },
+        {
+          "from": "accepted",
+          "to": "UNCERTAIN",
+          "why": "read-back throws or the post-dispatch audit receipt fails to persist",
+          "by": "private operator store"
+        }
+      ]
+    },
+    {
+      "name": "an invoice batch",
+      "in": "ledgerops",
+      "about": "ADR-0011 sealed manifest execution in batch-executor.ts, running single-plan guarded execution per member and closing with a batch receipt",
+      "states": ["preflighting", "refused", "executing members", "halted", "CLOSED", "UNCERTAIN"],
+      "moves": [
+        {
+          "from": "preflighting",
+          "to": "refused",
+          "why": "manifest preflight or CONFIRM <manifestDigest> fails before dispatch",
+          "by": "ledgerops"
+        },
+        {
+          "from": "preflighting",
+          "to": "executing members",
+          "why": "all member plans pass preflight and confirmation matches manifestDigest",
+          "by": "ledgerops"
+        },
+        {
+          "from": "executing members",
+          "to": "halted",
+          "why": "a member hits an unverified/uncertain outcome or a pre-dispatch STOP under halt-on-stop",
+          "by": "ledgerops"
+        },
+        {
+          "from": "executing members",
+          "to": "UNCERTAIN",
+          "why": "appending a member batch link or closing batch receipt fails",
+          "by": "private operator store"
+        },
+        {
+          "from": "executing members",
+          "to": "CLOSED",
+          "why": "all members complete and the closing batch receipt persists",
+          "by": "private operator store"
+        },
+        {
+          "from": "halted",
+          "to": "CLOSED",
+          "why": "remaining members are linked not-attempted and the closing batch receipt persists",
+          "by": "private operator store"
+        },
+        {
+          "from": "halted",
+          "to": "UNCERTAIN",
+          "why": "appending a not-attempted link or closing batch receipt fails",
+          "by": "private operator store"
+        }
+      ],
+      "opens": {
+        "executing members": "a guarded mutation"
+      }
+    }
+  ]
+}
