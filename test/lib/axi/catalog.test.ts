@@ -1,8 +1,5 @@
-import {mkdtempSync, rmSync, writeFileSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join, relative} from 'node:path'
-import {Config} from '@oclif/core'
-import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {Config, settings} from '@oclif/core'
+import {beforeAll, describe, expect, it} from 'vitest'
 import {commandKind, commandPath, stepTable} from '../../../src/lib/axi/catalog.js'
 
 /**
@@ -13,25 +10,16 @@ import {commandKind, commandPath, stepTable} from '../../../src/lib/axi/catalog.
 
 let config: Config
 
-// A throwaway package root pointing at the built commands, so oclif loads the compiled tree
-// rather than TypeScript sources. oclif joins the commands path to the root, so it is relative.
-const CLI_ROOT = mkdtempSync(join(tmpdir(), 'ledgerops-axi-catalog-'))
-writeFileSync(
-  join(CLI_ROOT, 'package.json'),
-  JSON.stringify({
-    name: 'synthetic-ledgerops-cli-test',
-    version: '1.0.0',
-    type: 'module',
-    oclif: {bin: 'ledgerops', commands: relative(CLI_ROOT, join(process.cwd(), 'dist', 'commands'))},
-  }),
-)
-
 beforeAll(async () => {
-  config = await Config.load(CLI_ROOT)
-})
-
-afterAll(() => {
-  rmSync(CLI_ROOT, {recursive: true, force: true})
+  // Disable auto-transpile so oclif loads compiled dist/commands from the repo root rather than
+  // a throwaway temp root in os.tmpdir(), which breaks on Windows when tmpdir and cwd span drives.
+  const previousAutoTranspile = settings.enableAutoTranspile
+  settings.enableAutoTranspile = false
+  try {
+    config = await Config.load(process.cwd())
+  } finally {
+    settings.enableAutoTranspile = previousAutoTranspile
+  }
 })
 
 function resolveCommand(run: string) {
@@ -84,6 +72,7 @@ describe('command kinds', () => {
   })
 
   it('classifies every Xero command, so a new one cannot fall through as local', () => {
+    expect(config.commands.length).toBeGreaterThan(0)
     const local = new Set([
       'help',
       'home',
