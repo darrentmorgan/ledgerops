@@ -24,5 +24,10 @@
       "arrowParentheses": "asNeeded",
       "trailingCommas": "all"
     }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
   }
 }
