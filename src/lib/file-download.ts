@@ -19,6 +19,22 @@ export interface DownloadResult {
   readonly bytesWritten: number
 }
 
+/**
+ * Whether the raw argv sends the download to stdout (`--out -` or `--out=-`, the last `--out`
+ * deciding). It reads argv rather than parsed flags because an error can arrive before or during
+ * parsing, and that error must still stay off a stdout that may already be redirected into a file.
+ */
+export function outputsToStdout(argv: readonly string[]): boolean {
+  let out: string | undefined
+  for (let index = 0; index < argv.length; index++) {
+    const token = argv[index]
+    if (token === '--') break
+    if (token === '--out') out = argv[index + 1]
+    else if (token?.startsWith('--out=')) out = token.slice('--out='.length)
+  }
+  return out === STDOUT_TARGET
+}
+
 /** Resolve the effective output target: the `--out` flag value, or the caller's default filename. */
 export function resolveDownloadTarget(out: string | undefined, defaultFilename: string): string {
   return out && out.length > 0 ? out : defaultFilename

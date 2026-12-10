@@ -30,7 +30,7 @@ fresh login. Do not relabel tokens or substitute another profile after a refusal
 | Array | `--json` returns a resource array, including an empty array | Live read; no mutation execution flag |
 | Object | `--json` returns one raw resource object | Live read; missing resources may refuse |
 | Report | `--json` returns the raw report object | Live read; do not infer success from absent output |
-| PDF | No JSON/CSV/TOON; these options explicitly refuse before the API | Live read; writes a file, or raw bytes with `--out -` |
+| PDF | No JSON/CSV/TOON; these options explicitly refuse before the API | Live read; writes a file, or raw bytes with `--out -`, whose errors go only to stderr |
 | Mutation | Versioned preview; execution returns one resource, or `null` with exit 1 when unverified | Preview by default; `--execute` attempts one mutation |
 | Batch | Versioned batch preview/result described below | Preview by default; execution once per member |
 | Local/auth | Human-readable messages; do not rely on JSON output | Local profile/token changes or browser authentication |
