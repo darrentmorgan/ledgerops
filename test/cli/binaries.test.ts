@@ -207,3 +207,63 @@ describe.skipIf(process.platform === 'win32')('AXI entry points', () => {
     expect(result.stderr).toContain('unknown command `invoices lst`')
   })
 })
+
+/**
+ * `--out -` streams a PDF's raw bytes to stdout, which the caller redirects into a file, as each
+ * PDF command's help example shows (`... --out - > invoice.pdf`). A failure must leave that file
+ * empty and explain itself on stderr, although piped stdout otherwise answers errors in TOON.
+ */
+describe.skipIf(process.platform === 'win32')('PDF download to stdout', () => {
+  const PROFILE = 'synthetic-profile'
+  const RECORD_ID = '00000000-0000-0000-0000-000000000001'
+
+  function homeWithSignedOutProfile(): string {
+    const home = fakeHome()
+    const configDir = join(home, '.config', 'ledgerops')
+    mkdirSync(configDir, {recursive: true})
+    writeFileSync(
+      join(configDir, 'config.json'),
+      JSON.stringify({defaultProfile: PROFILE, profiles: {[PROFILE]: {clientId: 'synthetic-client-id'}}}),
+    )
+    return home
+  }
+
+  it.each([
+    ['invoices', '--invoice-id'],
+    ['quotes', '--quote-id'],
+    ['credit-notes', '--credit-note-id'],
+    ['purchase-orders', '--purchase-order-id'],
+  ])('%s pdf with no session leaves stdout empty and reports on stderr', (noun, idFlag) => {
+    const result = cliResult(binLinkDir(), homeWithSignedOutProfile(), 'ledgerops', [
+      noun,
+      'pdf',
+      idFlag,
+      RECORD_ID,
+      '--profile',
+      PROFILE,
+      '--out',
+      '-',
+    ])
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toContain('Not logged in. Run "ledgerops login" to authenticate.')
+  })
+
+  it('keeps a refused invocation off stdout as well', () => {
+    const result = cliResult(binLinkDir(), homeWithSignedOutProfile(), 'ledgerops', [
+      'invoices',
+      'pdf',
+      '--invoice-id',
+      RECORD_ID,
+      '--profile',
+      PROFILE,
+      '--out=-',
+      '--toon',
+    ])
+
+    expect(result.status).toBe(2)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toContain('--json, --csv, and --toon are not supported for invoices pdf')
+  })
+})

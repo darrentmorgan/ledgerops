@@ -5,6 +5,7 @@ import type {XeroClient} from 'xero-node'
 import {getProfileClientId, getDefaultProfile} from './lib/profiles.js'
 import {withRetry, withSingleAttempt} from './lib/xero-client.js'
 import {formatOutput, type OutputFormat} from './lib/formatters.js'
+import {outputsToStdout} from './lib/file-download.js'
 import {DirectMutationResultFailure} from './lib/ledgerops/direct-result.js'
 import {
   runMutationGate,
@@ -429,11 +430,14 @@ export abstract class BaseCommand extends Command {
   /**
    * AXI error path: when output is TOON, a failure prints one structured document on stdout -
    * error, code and the command that fixes it - and exits 2 for a wrong invocation or 1 for an
-   * intent that cannot be met. Other formats keep their established stderr behavior.
+   * intent that cannot be met. Other formats keep their established stderr behavior, and so does
+   * a download sent to stdout with `--out -`: there stdout is usually redirected into the file,
+   * and an error document would become that file's contents.
    */
   override async catch(err: Error & {exitCode?: number}): Promise<unknown> {
     const isExit = (err as {code?: unknown}).code === 'EEXIT'
-    if (isExit || resolveErrorFormat(this.argv) !== 'toon') return super.catch(err)
+    const downloadOnStdout = 'out' in (this.ctor.flags ?? {}) && outputsToStdout(this.argv)
+    if (isExit || downloadOnStdout || resolveErrorFormat(this.argv) !== 'toon') return super.catch(err)
     const axi = classifyError(err, this.errorContext())
     this.log(renderDocument({error: axi.message, code: axi.code}, axi.help))
     return this.exit(axi.exit)
