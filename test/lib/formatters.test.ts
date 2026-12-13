@@ -20,6 +20,22 @@ describe('formatOutput', () => {
     expect(parsed[0].name).toBe('Alice')
   })
 
+  it('projects nested CSV fields in order without applying table callbacks', () => {
+    const columns = [
+      {key: 'item.name', header: 'A,B', format: () => 'formatted'},
+      {key: 'missing', header: ''},
+      {key: 'count', header: 'Count'},
+    ]
+    const data = [{count: 0, item: {name: 'a"b\nc'}}, {item: null, count: false}]
+    expect(formatOutput(data, columns, 'csv')).toBe('"A,B",,Count\n"a""b\nc",,0\n,,false')
+    expect(formatOutput([], columns, 'csv')).toBe('"A,B",,Count')
+  })
+
+  it('quotes individual CSV delimiters and preserves bare carriage returns', () => {
+    const data = ['a,b', 'a"b', 'a\nb', 'a\rb'].map(value => ({value}))
+    expect(formatOutput(data, [{key: 'value', header: ''}], 'csv')).toBe('\n"a,b"\n"a""b"\n"a\nb"\na\rb')
+  })
+
   it('outputs CSV format with headers', () => {
     const result = formatOutput(data, columns, 'csv')
     const lines = result.split('\n')
