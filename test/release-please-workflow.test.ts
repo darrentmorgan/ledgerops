@@ -386,10 +386,12 @@ describe('release-please workflow gate and prerequisite contract', () => {
       ]
 
       for (const testCase of cases) {
-        const env: NodeJS.ProcessEnv = {PATH: process.env.PATH}
+        // Use system /bin/bash without startup files and a minimal PATH so
+        // runner-installed shims (such as Homebrew on macOS) cannot write to stderr when HOME is absent.
+        const env: NodeJS.ProcessEnv = {PATH: '/usr/bin:/bin'}
         if (testCase.token !== undefined) env.RELEASE_PLEASE_TOKEN = testCase.token
 
-        const result = spawnSync('bash', ['-e', '-c', tokenStep?.run ?? ''], {
+        const result = spawnSync('/bin/bash', ['--noprofile', '--norc', '-e', '-c', tokenStep?.run ?? ''], {
           env,
           encoding: 'utf8',
         })
@@ -398,8 +400,8 @@ describe('release-please workflow gate and prerequisite contract', () => {
         expect(result.status, testCase.label).toBe(testCase.expectedStatus)
         expect(result.stdout, testCase.label).toBe('')
         if (testCase.expectedStatus === 1) {
-          expect(result.stderr, testCase.label).toContain(
-            'Configure RELEASE_PLEASE_TOKEN before enabling release automation.',
+          expect(result.stderr, testCase.label).toBe(
+            'Configure RELEASE_PLEASE_TOKEN before enabling release automation.\n',
           )
         } else {
           expect(result.stderr, testCase.label).toBe('')
