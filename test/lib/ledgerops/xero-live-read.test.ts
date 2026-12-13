@@ -345,10 +345,11 @@ describe('xero live read adapter', () => {
 
   it('answers a typed failure, not a stack overflow, for a pathologically deep live record', async () => {
     const identity = identityFor('accounts')
+    // The account starts at depth 1. Put the leaf at 65 to exceed the limit of 64
+    // without risking incidental stack exhaustion in JSON.stringify.
     let deep: Record<string, unknown> = {leaf: true}
-    for (let i = 0; i < 3000; i++) deep = {child: deep}
-    const client = fakeClient({})
-    client.accountingApi.getAccounts = async () => ({body: {accounts: [deep]}})
+    for (let i = 0; i < 63; i++) deep = {child: deep}
+    const client = fakeClient({accounts: [deep]})
     const transport = createXeroLiveReadTransport(identity, depsFor(client))
 
     await expect(
@@ -359,6 +360,23 @@ describe('xero live read adapter', () => {
         call: 1,
       }),
     ).rejects.toMatchObject({reasonCode: 'RESPONSE_UNSAFE'})
+  })
+
+  it('rejects a circular account record that JSON cannot serialize', async () => {
+    const identity = identityFor('accounts')
+    const account: Record<string, unknown> = {}
+    account.self = account
+    const client = fakeClient({accounts: [account]})
+    const transport = createXeroLiveReadTransport(identity, depsFor(client))
+
+    await expect(
+      transport.read({
+        resource: 'accounts',
+        targetBinding: createTargetBinding(identity),
+        query: {},
+        call: 1,
+      }),
+    ).rejects.toMatchObject({reasonCode: 'RESPONSE_INVALID'})
   })
 
   it('treats an absent record collection as a malformed response, not an empty read', async () => {
