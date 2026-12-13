@@ -26,7 +26,10 @@ describe('formatOutput', () => {
       {key: 'missing', header: ''},
       {key: 'count', header: 'Count'},
     ]
-    const data = [{count: 0, item: {name: 'a"b\nc'}}, {item: null, count: false}]
+    const data = [
+      {count: 0, item: {name: 'a"b\nc'}},
+      {item: null, count: false},
+    ]
     expect(formatOutput(data, columns, 'csv')).toBe('"A,B",,Count\n"a""b\nc",,0\n,,false')
     expect(formatOutput([], columns, 'csv')).toBe('"A,B",,Count')
   })
