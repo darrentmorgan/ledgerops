@@ -160,6 +160,9 @@ describe.skipIf(process.platform === 'win32')('AXI entry points', () => {
     }
   })
 
+  // Fifteen sequential child processes: the five full `schema` runs alone take about 0.8 s each
+  // on a hosted macOS runner under parallel test files, past Vitest's 5 s default. The relative
+  // comparison is the performance check; this budget only bounds a hung child.
   it('answers the version before loading the command tree: nearer a bare node start than a full command', () => {
     const home = fakeHome()
     const binDir = binLinkDir()
@@ -168,7 +171,7 @@ describe.skipIf(process.platform === 'win32')('AXI entry points', () => {
     const version = medianMs(() => cli(binDir, home, 'ledgerops', ['--version']))
     const full = medianMs(() => cli(binDir, home, 'ledgerops', ['schema']))
     expect(version).toBeLessThan((floor + full) / 2)
-  })
+  }, 30_000)
 
   it('describes every command with whether it reads or writes, and one command in full', () => {
     const home = fakeHome()
