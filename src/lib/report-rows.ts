@@ -1,5 +1,5 @@
 import {encode} from '@toon-format/toon'
-import {formatCurrency, formatDate, formatOutput, type OutputFormat} from './formatters.js'
+import {formatCsv, formatCurrency, formatDate, formatOutput, type OutputFormat} from './formatters.js'
 
 interface ReportRow {
   rowType?: string
@@ -42,6 +42,7 @@ export function formatReport(report: FinancialReport, fallbackHeaders: string[],
 
   // A matrix retains blank/repeated provider headers and original numeric values.
   // CSV and TOON each contain a complete document, with no prose prefix.
+  if (format === 'csv') return formatCsv(columns, rows, (row, index) => row[index])
   if (format === 'toon') return encode({columns, rows})
 
   function formatCell(value: unknown, index: number): string {
