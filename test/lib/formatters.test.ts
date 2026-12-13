@@ -36,6 +36,21 @@ describe('formatOutput', () => {
     expect(formatOutput(data, [{key: 'value', header: ''}], 'csv')).toBe('\n"a,b"\n"a""b"\n"a\nb"\na\rb')
   })
 
+  it('converts each CSV cell before reading the next and retains sparse records', () => {
+    let count = 0
+    const data = [
+      {
+        first: {toString: () => String(count)},
+        get second() {
+          return ++count
+        },
+      },
+    ]
+    data.length = 2
+    const columns = ['first', 'second'].map(key => ({key, header: key}))
+    expect(formatOutput(data, columns, 'csv')).toBe('first,second\n0,1\n')
+  })
+
   it('outputs CSV format with headers', () => {
     const result = formatOutput(data, columns, 'csv')
     const lines = result.split('\n')
