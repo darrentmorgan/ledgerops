@@ -15,7 +15,11 @@ export function formatOutput(
     case 'toon':
       return encode(JSON.parse(JSON.stringify(data)))
     case 'csv':
-      return formatCsv(data, columns)
+      return formatCsv(
+        columns.map(col => col.header),
+        data,
+        (row, index) => getNestedValue(row, columns[index].key),
+      )
     default:
       return formatTable(data, columns)
   }
@@ -48,13 +52,14 @@ function formatTable(
   return table.toString()
 }
 
-function formatCsv(data: Record<string, unknown>[], columns: {key: string; header: string}[]): string {
-  const header = columns.map(col => escapeCsv(col.header)).join(',')
-  const rows = data.map(row => columns.map(col => escapeCsv(String(getNestedValue(row, col.key) ?? ''))).join(','))
-  return [header, ...rows].join('\n')
+export function formatCsv<T>(headers: string[], rows: T[], cell: (row: T, index: number) => unknown): string {
+  const header = headers.map(escapeCsv).join(',')
+  const lines = rows.map(row => headers.map((_, index) => escapeCsv(cell(row, index))).join(','))
+  return [header, ...lines].join('\n')
 }
 
-function escapeCsv(value: string): string {
+function escapeCsv(cell: unknown): string {
+  const value = String(cell ?? '')
   if (value.includes(',') || value.includes('"') || value.includes('\n')) {
     return `"${value.replace(/"/g, '""')}"`
   }
