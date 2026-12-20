@@ -1,8 +1,33 @@
 import {XeroClient} from 'xero-node'
-import {cacheTokenSet, clearCachedToken, getCachedTokenSet, isTokenExpired} from './auth.js'
+import {cacheTokenSet, clearCachedToken, getCachedTokenSet, isTokenExpired, type TokenEntry} from './auth.js'
 import {EncryptionKeyError} from './crypto.js'
 import {getClientHeaders} from './get-client-headers.js'
-import {refreshAccessToken} from './oauth.js'
+import {InvalidGrantError, refreshAccessToken, TokenRefreshError} from './oauth.js'
+
+async function refreshSession(profileName: string, clientId: string, cached: TokenEntry): Promise<string> {
+  let tokens: Awaited<ReturnType<typeof refreshAccessToken>>
+  try {
+    tokens = await refreshAccessToken(clientId, cached.refreshToken)
+  } catch (error) {
+    if (error instanceof InvalidGrantError) {
+      clearCachedToken(profileName)
+      throw new Error('Session expired. Run "ledgerops login" to re-authenticate.')
+    }
+    if (error instanceof TokenRefreshError) throw error
+    throw new Error('Token refresh failed. Your saved sign-in was kept.')
+  }
+
+  // A local save failure is never evidence that Xero rejected the grant.
+  try {
+    await cacheTokenSet(profileName, tokens, cached.tenantId, cached.tenantName, clientId)
+  } catch (error) {
+    if (error instanceof EncryptionKeyError) throw error
+    const code = (error as NodeJS.ErrnoException)?.code
+    const detail = code && /^E[A-Z0-9]+$/.test(code) ? ` (${code})` : ''
+    throw new Error(`Could not save refreshed tokens${detail}. Your saved sign-in was kept.`)
+  }
+  return tokens.access_token
+}
 
 export async function createXeroClient(
   profileName: string,
@@ -13,20 +38,8 @@ export async function createXeroClient(
     throw new Error(`Not logged in. Run "ledgerops login" to authenticate.`)
   }
 
-  let accessToken = cached.accessToken
+  const accessToken = isTokenExpired(cached) ? await refreshSession(profileName, clientId, cached) : cached.accessToken
   const tenantId = cached.tenantId
-
-  // If token is expired, try to refresh
-  if (isTokenExpired(cached)) {
-    try {
-      const newTokenSet = await refreshAccessToken(clientId, cached.refreshToken)
-      await cacheTokenSet(profileName, newTokenSet, cached.tenantId, cached.tenantName, clientId)
-      accessToken = newTokenSet.access_token
-    } catch {
-      clearCachedToken(profileName)
-      throw new Error(`Session expired. Run "ledgerops login" to re-authenticate.`)
-    }
-  }
 
   const xero = new XeroClient({clientId, clientSecret: ''})
   xero.setTokenSet({access_token: accessToken})
@@ -63,17 +76,7 @@ export async function withRetry<T>(
       // Handle 401: try refreshing token
       if (statusCode === 401 && attempt < maxRetries) {
         const cached = await getCachedTokenSet(profileName, clientId)
-        if (cached?.refreshToken) {
-          try {
-            const newTokenSet = await refreshAccessToken(clientId, cached.refreshToken)
-            await cacheTokenSet(profileName, newTokenSet, cached.tenantId, cached.tenantName, clientId)
-            continue
-          } catch {
-            clearCachedToken(profileName)
-            throw new Error(`Session expired. Run "ledgerops login" to re-authenticate.`)
-          }
-        }
-        clearCachedToken(profileName)
+        if (cached?.refreshToken) await refreshSession(profileName, clientId, cached)
         continue
       }
 

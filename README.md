@@ -101,6 +101,12 @@ synthetic identities do not verify a live organisation.
 
 ## Token storage
 
+When refreshing a session, LedgerOps removes the saved sign-in only if Xero
+returns HTTP 400 with `invalid_grant`. Network outages, rate limits, server
+errors and failed saves leave the previous token file in place. After a failed
+save, fix the storage problem and retry a read promptly: Xero rotates refresh
+tokens and accepts the previous one only briefly. Never replay an uncertain write.
+
 Cached tokens are encrypted with AES-256-GCM. Choose storage before login and
 keep the same settings for subsequent commands, including in new shell sessions
 or automation. Keys and salts use the active config directory: normally

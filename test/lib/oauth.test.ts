@@ -170,13 +170,14 @@ describe('OAuth boundary', () => {
       },
     ],
     ['refresh', () => refreshAccessToken('synthetic-client-id', 'synthetic-refresh')],
-  ])('redacts hostile %s token endpoint response bodies', async (_kind, operation) => {
+  ])('redacts hostile %s token endpoint response bodies', async (kind, operation) => {
     const text = vi.fn(async () => 'access_token=secret&refresh_token=secret-2')
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({ok: false, status: 401, text})),
     )
-    await expect(operation()).rejects.toThrow(/failed \(401\).*log in again/i)
+    const message = kind === 'exchange' ? /failed \(401\).*log in again/i : /failed \(401\).*sign-in was kept/i
+    await expect(operation()).rejects.toThrow(message)
     expect(text).not.toHaveBeenCalled()
   })
 })

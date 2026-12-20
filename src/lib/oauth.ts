@@ -249,6 +249,9 @@ export async function performLogin(
   return {tokenSet, tenantId: tenant.tenantId, tenantName: tenant.tenantName}
 }
 
+export class TokenRefreshError extends Error {}
+export class InvalidGrantError extends TokenRefreshError {}
+
 export async function refreshAccessToken(clientId: string, refreshToken: string): Promise<TokenSet> {
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
@@ -261,16 +264,25 @@ export async function refreshAccessToken(clientId: string, refreshToken: string)
     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body: body.toString(),
   }).catch(() => {
-    throw new Error('OAuth token request failed. Please log in again.')
+    throw new TokenRefreshError('Token refresh failed. Check the network. Your saved sign-in was kept.')
   })
 
   if (!response.ok) {
-    throw new Error(`Token refresh failed (${response.status}). Please log in again.`)
+    if (response.status === 400) {
+      const failure = (await response.json().catch(() => null)) as {error?: unknown} | null
+      if (failure?.error === 'invalid_grant') throw new InvalidGrantError('Token refresh failed (400 invalid_grant).')
+    }
+    throw new TokenRefreshError(`Token refresh failed (${response.status}). Your saved sign-in was kept.`)
   }
 
-  try {
-    return (await response.json()) as TokenSet
-  } catch {
-    throw new Error('Invalid OAuth token response. Please log in again.')
+  const tokens = (await response.json().catch(() => null)) as TokenSet | null
+  if (
+    typeof tokens?.access_token !== 'string' ||
+    !tokens.access_token ||
+    typeof tokens.refresh_token !== 'string' ||
+    !tokens.refresh_token
+  ) {
+    throw new TokenRefreshError('Invalid OAuth token response. Your saved sign-in was kept.')
   }
+  return tokens
 }

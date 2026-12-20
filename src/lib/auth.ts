@@ -1,4 +1,5 @@
-import {chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
+import {chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
 import {getConfigDir} from './config-paths.js'
 import {decrypt, EncryptionKeyError, encrypt, getOrCreateKey} from './crypto.js'
@@ -41,21 +42,39 @@ function ensureConfigDir(): void {
 
 function readTokenCache(): TokenCache {
   ensureConfigDir()
-  if (!existsSync(tokenPath())) {
-    return {}
-  }
-  chmodSync(tokenPath(), 0o600)
+  const path = tokenPath()
   try {
-    return JSON.parse(readFileSync(tokenPath(), 'utf-8')) as TokenCache
-  } catch {
-    return {}
+    chmodSync(path, 0o600)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
+    throw error
   }
+  // An unreadable cache is not empty: replacing it would discard every other profile.
+  const contents = readFileSync(path, 'utf-8')
+  const invalid = 'Invalid token cache. Restore tokens.json before trying again.'
+  let cache: TokenCache
+  try {
+    cache = JSON.parse(contents)
+  } catch {
+    // Parse errors can quote the file contents.
+    throw new Error(invalid)
+  }
+  if (!cache || typeof cache !== 'object' || Array.isArray(cache)) throw new Error(invalid)
+  return cache
 }
 
 function writeTokenCache(cache: TokenCache): void {
-  ensureConfigDir()
-  if (existsSync(tokenPath())) chmodSync(tokenPath(), 0o600)
-  writeFileSync(tokenPath(), JSON.stringify(cache, null, 2), {mode: 0o600})
+  const path = tokenPath()
+  // Rename beside the actual file so a partial write cannot truncate it or replace its symlink.
+  const target = existsSync(path) ? realpathSync(path) : path
+  const temporary = `${target}.${randomUUID()}.tmp`
+  try {
+    writeFileSync(temporary, JSON.stringify(cache, null, 2), {mode: 0o600, flag: 'wx', flush: true})
+    renameSync(temporary, target)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') rmSync(temporary, {force: true})
+    throw error
+  }
 }
 
 export async function getCachedTokenSet(profileName: string, clientId?: string): Promise<TokenEntry | null> {
