@@ -23,6 +23,11 @@ Login uses browser PKCE OAuth only when authorised. Tokens are bound to the prof
 and OAuth client ID. Legacy unbound caches and removed/replaced profiles require
 fresh login. Do not relabel tokens or substitute another profile after a refusal.
 
+Only HTTP 400 `invalid_grant` clears a session during refresh. For network,
+rate-limit, server or save errors, address the failure and retry a read with the
+same profile instead of requesting login. After a failed save, do this promptly
+because the previous refresh token expires soon. Do not automatically retry writes.
+
 ## Output and execution groups
 
 | Group | JSON contract | Execution |

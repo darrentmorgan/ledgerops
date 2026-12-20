@@ -12,7 +12,10 @@ const auth = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/lib/auth.js', () => auth)
-vi.mock('../../src/lib/oauth.js', () => ({refreshAccessToken: auth.refreshAccessToken}))
+vi.mock('../../src/lib/oauth.js', async importActual => ({
+  ...(await importActual<typeof import('../../src/lib/oauth.js')>()),
+  refreshAccessToken: auth.refreshAccessToken,
+}))
 vi.mock('xero-node', () => ({
   XeroClient: class {
     accountingApi = {defaultHeaders: {'synthetic-existing-header': 'preserved'}}
@@ -84,10 +87,9 @@ describe('Xero client authentication boundary', () => {
     auth[stage === 'refresh' ? 'refreshAccessToken' : 'cacheTokenSet'].mockRejectedValue(
       new Error('synthetic-sensitive-provider-detail'),
     )
-    await expect(createXeroClient(PROFILE, CLIENT)).rejects.toThrow(
-      'Session expired. Run "ledgerops login" to re-authenticate.',
-    )
-    expect(auth.clearCachedToken).toHaveBeenCalledExactlyOnceWith(PROFILE)
+    const failure = stage === 'refresh' ? 'Token refresh failed' : 'Could not save refreshed tokens'
+    await expect(createXeroClient(PROFILE, CLIENT)).rejects.toThrow(`${failure}. Your saved sign-in was kept.`)
+    expect(auth.clearCachedToken).not.toHaveBeenCalled()
     expect(auth.construct).not.toHaveBeenCalled()
     expect(auth.setTokenSet).not.toHaveBeenCalled()
   })
@@ -131,14 +133,25 @@ describe('read retries versus mutation attempts', () => {
     expect(auth.refreshAccessToken).toHaveBeenCalledTimes(2)
   })
 
-  it('stops read retries and clears only the selected profile when refresh fails', async () => {
+  it('stops read retries without exposing sensitive refresh errors', async () => {
     auth.refreshAccessToken.mockRejectedValue(new Error('synthetic-sensitive-provider-detail'))
     const createClient = vi.fn().mockResolvedValue(client)
     const operation = vi.fn().mockRejectedValue(unauthorized())
-    await expect(withRetry(PROFILE, CLIENT, operation, 2, {createClient})).rejects.toThrow('Session expired')
+    await expect(withRetry(PROFILE, CLIENT, operation, 2, {createClient})).rejects.toThrow(
+      'Token refresh failed. Your saved sign-in was kept.',
+    )
     expect(operation).toHaveBeenCalledOnce()
     expect(createClient).toHaveBeenCalledOnce()
-    expect(auth.clearCachedToken).toHaveBeenCalledExactlyOnceWith(PROFILE)
+    expect(auth.clearCachedToken).not.toHaveBeenCalled()
+  })
+
+  it('does not clear an unmatched session on a read 401', async () => {
+    auth.getCachedTokenSet.mockResolvedValue(null)
+    const createClient = vi.fn().mockResolvedValue(client)
+    const operation = vi.fn().mockRejectedValue(unauthorized())
+    await expect(withRetry(PROFILE, CLIENT, operation, 1, {createClient})).rejects.toThrow('Xero API error (401)')
+    expect(auth.refreshAccessToken).not.toHaveBeenCalled()
+    expect(auth.clearCachedToken).not.toHaveBeenCalled()
   })
 
   it('never refreshes or replays a mutation after its dispatch returns 401', async () => {

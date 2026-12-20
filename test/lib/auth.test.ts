@@ -1,5 +1,5 @@
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
-import {chmodSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs'
+import {chmodSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -112,6 +112,29 @@ describe('auth token cache', () => {
       writeFileSync(path, JSON.stringify(cache))
       expect(await getCachedTokenSet('bound', 'client-a')).toBeNull()
     })
+
+    it.each(['{"partial":', '[]', 'null'])('refuses to overwrite an invalid cache: %s', async contents => {
+      const path = join(TEST_DIR, '.config', 'ledgerops', 'tokens.json')
+      writeFileSync(path, contents)
+      await expect(
+        cacheTokenSet('demo', {access_token: 'a', refresh_token: 'r'}, 'tenant', undefined, 'client-a'),
+      ).rejects.toThrow('Invalid token cache')
+      expect(readFileSync(path, 'utf8')).toBe(contents)
+    })
+
+    it.skipIf(process.platform === 'win32')(
+      'replaces a linked cache privately without replacing its symlink',
+      async () => {
+        const path = join(TEST_DIR, '.config', 'ledgerops', 'tokens.json')
+        const target = join(TEST_DIR, 'shared.json')
+        writeFileSync(target, '{}')
+        symlinkSync(target, path)
+        await cacheTokenSet('demo', {access_token: 'a', refresh_token: 'r'}, 'tenant', undefined, 'client-a')
+        expect(lstatSync(path).isSymbolicLink()).toBe(true)
+        expect(statSync(target).mode & 0o777).toBe(0o600)
+        expect((await getCachedTokenSet('demo', 'client-a'))?.refreshToken).toBe('r')
+      },
+    )
 
     // Windows chmod does not expose POSIX owner/group mode bits.
     it.skipIf(process.platform === 'win32')('repairs permissive existing directory and token file modes', async () => {
