@@ -153,8 +153,7 @@ function parseReleasePleaseWorkflow(source: string): ParsedReleasePleaseWorkflow
 }
 
 type Token =
-  | {kind: 'lparen' | 'rparen' | 'and' | 'or' | 'not' | 'eq' | 'neq'}
-  | {kind: 'string' | 'ident'; value: string}
+  {kind: 'lparen' | 'rparen' | 'and' | 'or' | 'not' | 'eq' | 'neq'} | {kind: 'string' | 'ident'; value: string}
 
 function tokenizeExpression(expr: string): Token[] {
   const inner = expr.startsWith('${{') && expr.endsWith('}}') ? expr.slice(3, -2).trim() : expr.trim()
