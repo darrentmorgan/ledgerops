@@ -18,15 +18,18 @@ The prompt appears only for human-readable execution when stdin and stdout are
 terminals. The snapshot-bound preview and prompt go to stderr. JSON and piped
 execution do not prompt. A direct mutation is attempted once, without mutation
 retry. A response that lacks exactly one resource or a matching non-empty ID, or
-that carries provider validation errors, is reported UNCERTAIN with exit 1. An
-uncertain result needs investigation and read-back, not blind replay.
+that carries provider validation errors, is reported UNCERTAIN with exit 3. An
+uncertain result needs investigation and read-back, not blind replay. A write that
+gets no clear answer (a dropped connection, a timeout or a server error) is reported
+`MAY BE SAVED` with exit 3 and is never sent a second time.
 
 Invoice batches seal member plans and tenant provenance into a manifest. One
 confirmation binds the manifest digest. After confirmation and snapshot checks,
 execution observes the selected tenant and checks organisation access using one
 fixed client, before opening the receipt sink. Unrelated connections cannot select
 the target. A refusal at this stage dispatches nothing. Execution is once per
-member; a batch is not an atomic transaction or a promise of rollback.
+member; a batch is not an atomic transaction or a promise of rollback. An unfinished
+batch exits 3 if any member is or may be saved and 1 if none can be.
 
 ## Offline target apply
 

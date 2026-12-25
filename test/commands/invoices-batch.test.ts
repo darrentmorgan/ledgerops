@@ -209,6 +209,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// The oclif loader sets the id from the file path; running the class directly does not.
+InvoicesBatch.id = 'invoices:batch'
+
 async function runCommand(args: readonly string[]) {
   const stdout: string[] = []
   const stderr: string[] = []
@@ -430,7 +433,11 @@ describe('invoices batch partial and uncertain outcomes', () => {
 
     const output = await runCommand(baseArgs(['--json', '--execute']))
 
-    expect(output.error).toBeUndefined()
+    expect((output.error as {oclif?: {exit?: number}}).oclif?.exit).toBe(3)
+    expect(output.stderr).toContain(
+      'of 3 invoices, 1 confirmed in Xero, 1 may be saved but not confirmed, 0 not accepted, 1 not sent. Do not run the whole file again',
+    )
+    expect(output.stderr).toContain(`invoices list --page-size 100 --profile ${PROFILE}`)
     expect(transportControl.dispatches).toHaveLength(2)
     const result = JSON.parse(output.stdout) as Record<string, unknown>
     expect(result.halted).toBe(true)
@@ -449,14 +456,41 @@ describe('invoices batch partial and uncertain outcomes', () => {
 
     const output = await runCommand(baseArgs(['--execute']))
 
-    expect(output.error).toBeUndefined()
+    expect((output.error as {oclif?: {exit?: number}}).oclif?.exit).toBe(3)
+    expect(output.stderr).toContain('all 3 invoices are saved in Xero, but the closing receipt was not')
     expect(transportControl.dispatches).toHaveLength(3)
     expect(output.stdout).toContain('UNCERTAIN')
     expect(output.stdout).not.toContain('run closed')
   })
+
+  it('exits 3 and says it is not finished when one invoice reads back differently', async () => {
+    transportControl.make = identity => {
+      const inner = countingTransport(identity as TargetIdentity)
+      return {...inner, readBack: async () => ({id: 'synthetic', reference: 'changed'})}
+    }
+
+    const output = await withDualTty(() => runCommand(baseArgs(['--execute', '--yes'])))
+
+    expect((output.error as {oclif?: {exit?: number}}).oclif?.exit).toBe(3)
+    expect(transportControl.dispatches).toHaveLength(1)
+    expect(output.stdout).toContain('NOT FINISHED. 0 of 3 confirmed in Xero.')
+    expect(output.stdout).not.toContain('run closed')
+    expect(output.stderr).toContain('1 may be saved but not confirmed, 0 not accepted, 2 not sent')
+  })
 })
 
 describe('invoices batch fails closed', () => {
+  it('refuses a secret-shaped row before preview or execute, naming the row', async () => {
+    const unsafe = join(directory, 'unsafe.csv')
+    writeFileSync(unsafe, BATCH_CSV.replace('Support', 'Basic support'))
+    for (const execute of [[], ['--execute']]) {
+      const output = await runCommand(['--json', ...baseArgs(execute).map(arg => (arg === csvPath ? unsafe : arg))])
+      expect(output.error?.message).toContain('DATA_HYGIENE: Row 2')
+      expect(output.stdout).toBe('')
+    }
+    expect(transportControl.dispatches).toHaveLength(0)
+  })
+
   it('resolves the target before validating the payload', async () => {
     profileConfig.defaultProfile = ''
     const badCsv = join(directory, 'bad.csv')

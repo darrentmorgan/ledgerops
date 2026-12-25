@@ -150,7 +150,7 @@ export default class InvoicesCreate extends BaseCommand {
         },
       )
     } catch (caught) {
-      this.mutationError(caught, flags)
+      this.mutationError(caught, flags, descriptor.payload)
     }
 
     if (!outcome.dispatched || !outcome.response) {

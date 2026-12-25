@@ -204,6 +204,17 @@ export function planInvoiceBatch(
       return stop('PLAN_ERROR', error instanceof Error ? error.message : 'Failed to build a per-row invoice plan')
     }
 
+    // The live adapter refuses these rows after the batch has started; refuse them all up front.
+    const unsafe = entries.findIndex(
+      ({plan}) => containsSecretShapedData(plan.payload) || containsTenantIdentifier(plan.payload),
+    )
+    if (unsafe !== -1) {
+      return stop(
+        'DATA_HYGIENE',
+        `Row ${unsafe + 1} looks like it holds a secret or tenant ID (text such as "Basic ..." or "Bearer ..." does); reword it`,
+      )
+    }
+
     return assembleManifest(request, entries)
   } catch {
     // A malformed boundary value must never escape as an implementation error.

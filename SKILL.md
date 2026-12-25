@@ -36,7 +36,7 @@ because the previous refresh token expires soon. Do not automatically retry writ
 | Object | `--json` returns one raw resource object | Live read; missing resources may refuse |
 | Report | `--json` returns the raw report object | Live read; do not infer success from absent output |
 | PDF | No JSON/CSV/TOON; these options explicitly refuse before the API | Live read; writes a file, or raw bytes with `--out -`, whose errors go only to stderr |
-| Mutation | Versioned preview; execution returns one resource, or `null` with exit 1 when unverified | Preview by default; `--execute` attempts one mutation |
+| Mutation | Versioned preview; execution returns one resource, or `null` with exit 3 when unverified or possibly saved | Preview by default; `--execute` attempts one mutation |
 | Batch | Versioned batch preview/result described below | Preview by default; execution once per member |
 | Local/auth | Human-readable messages; do not rely on JSON output | Local profile/token changes or browser authentication |
 | Target | JSON by default, with distinct envelopes below | No `--json` or `--execute`; explicit target-specific modes |
@@ -74,8 +74,14 @@ A direct JSON preview has `schemaVersion: "ledgerops.mutation-preview.v1"`,
 JSON response is the one raw resource object the provider returned, not a receipt or preview
 envelope. A response that lacks exactly one resource or a non-empty ID (matching
 the target on updates), or that carries a provider validation failure, is
-UNCERTAIN: stdout is `null`, stderr explains, and the exit code is 1. The write may
-have happened; verify it with a live read before any retry.
+UNCERTAIN: stdout is `null`, stderr explains and names the command that looks, and the
+exit code is 3. The write may have happened; verify it with a live read before any retry.
+
+When no clear answer comes back (a dropped connection, a timeout, a 408 or a 5xx),
+the write may be saved: stdout is `null` with `--json`, the message starts
+`MAY BE SAVED` and names the read command that looks, and the exit code is 3. TOON
+output carries `code: MAY_BE_SAVED`. Never replay a write after exit 3 without
+looking first. A 4xx refusal keeps its own message and exit code.
 
 The batch preview uses the same versioned envelope with `operation: "batch-create"`.
 Its payload includes the manifest digest and every planned member. Batch manifest
@@ -84,6 +90,10 @@ Execution JSON has `schemaVersion: "ledgerops.batch-result.v1"`, `batchId`,
 `manifestDigest`, `runState`, `halted`, `counts`, `items` and optional
 `haltedAtIndex`. Inspect each item's outcome and optional reason/receipt ID.
 `runState: "UNCERTAIN"` is not success; a closed run still needs member inspection.
+A batch exits 0 only when every member is confirmed and the closing receipt is
+saved. Otherwise it exits 3 if any member is or may be saved, or 1 if none can be, with the
+reason on stderr. Do not run the whole file again after exit 3. A batch
+refused before it starts exits 2 (1 in TOON output) with nothing sent.
 
 Target commands emit JSON without an output flag:
 - Verification with an offline input returns a redacted identity. Explicit live
