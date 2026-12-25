@@ -132,6 +132,7 @@ describe('a write that Xero may have saved', () => {
     const output = await run(InvoicesCreate, ['--json', '--file', invoiceFile])
     expect(output.message).toMatch(/^MAY BE SAVED:/)
     expect(output.message).toContain('Do not send it again until you have looked')
+    expect(output.message).toContain('check every page')
     expect(output.message).toContain('ledgerops invoices list --contact-id c --profile synthetic-profile')
     expect(output.exit).toBe(3)
     expect(output.stdout).toBe('null')
@@ -165,7 +166,7 @@ describe('a write that Xero may have saved', () => {
       'tracking options create',
       TrackingOptionsCreate,
       ['--category-id', 'synthetic-category', '--name', 'Synthetic'],
-      'tracking categories list',
+      'tracking categories list --json',
     ],
   ] as const)('covers %s and names a command that can look', async (_label, command, args, look) => {
     reply = drop
@@ -202,6 +203,7 @@ describe('a write that was certainly not saved', () => {
     ['connect ENETUNREACH 192.0.2.1:443', false],
     ['getaddrinfo EAI_AGAIN api.example.invalid', false],
     ['self-signed certificate', false],
+    ['Client network socket disconnected before secure TLS connection was established', false],
     ['read ETIMEDOUT', true],
     ['read ECONNRESET', true],
     ['socket hang up', true],

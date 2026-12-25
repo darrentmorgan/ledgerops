@@ -11,7 +11,7 @@ describe('the read that shows whether a write reached Xero', () => {
     ['bank-transactions', {bankAccount: {accountID: 'a'}}, 'bank-transactions list --bank-account-id a'],
     ['contacts', {name: 'Synthetic Co'}, "contacts list --search 'Synthetic Co'"],
     ['accounts', {accountID: 'a'}, 'accounts list'],
-    ['tracking options', {}, 'tracking categories list'],
+    ['tracking options', {}, 'tracking categories list --json'],
   ])('%s %j', (topic, payload, expected) => {
     expect(lookStep(topic, payload)).toBe(expected)
   })

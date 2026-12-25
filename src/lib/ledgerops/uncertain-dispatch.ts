@@ -62,7 +62,7 @@ export function provesNothingSaved(caught: unknown): boolean {
 }
 
 /** The TCP connection, name lookup or TLS handshake failed, so no request was ever written. */
-const NEVER_CONNECTED = /^(connect|getaddrinfo) E[A-Z_]+\b|certificate/i
+const NEVER_CONNECTED = /^(connect|getaddrinfo) E[A-Z_]+\b|certificate|before secure TLS connection was established/i
 
 /**
  * Decide what a failed write means. Only a failure that proves nothing was saved keeps its own error:

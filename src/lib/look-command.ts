@@ -42,5 +42,6 @@ export function lookStep(topic: string, payload: Payload = {}): string {
 
   const name = topic === 'contacts' ? text(payload.name) : undefined
   if (name) return `contacts list --search ${shellWord(name)}`
-  return topic === 'tracking options' ? 'tracking categories list' : `${topic} list`
+  // Only the JSON output of this list shows each category's options.
+  return topic === 'tracking options' ? 'tracking categories list --json' : `${topic} list`
 }

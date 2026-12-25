@@ -252,7 +252,9 @@ export abstract class BaseCommand extends Command {
     }
     if (caught instanceof UncertainDispatchError) {
       if (flags.json) this.log('null')
-      this.error(`${caught.message} Do not send it again until you have looked: ${this.lookCommand(payload)}`, {
+      const look = this.lookCommand(payload)
+      const pages = / list( |$)/.test(look) ? '. It may list more than one page: check every page' : ''
+      this.error(`${caught.message} Do not send it again until you have looked: ${look}${pages}`, {
         exit: MAY_BE_SAVED_EXIT,
       })
     }
