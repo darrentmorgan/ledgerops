@@ -18,7 +18,7 @@ The prompt appears only for human-readable execution when stdin and stdout are
 terminals. The snapshot-bound preview and prompt go to stderr. JSON and piped
 execution do not prompt. A direct mutation is attempted once, without mutation
 retry. A response that lacks exactly one resource or a matching non-empty ID, or
-that carries provider validation errors, is reported UNCERTAIN with exit 1. An
+that carries provider validation errors, is reported UNCERTAIN with exit 3. An
 uncertain result needs investigation and read-back, not blind replay. A write that
 gets no clear answer (a dropped connection, a timeout or a server error) is reported
 `MAY BE SAVED` with exit 3 and is never sent a second time.

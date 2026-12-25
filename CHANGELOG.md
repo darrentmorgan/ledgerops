@@ -8,6 +8,8 @@
   so a script could send it twice. With `--json`, stdout is `null`. Refusals (4xx)
   keep their message and exit code, and a connection that never opened says nothing
   was sent.
+- An answer from Xero that cannot be verified still says `UNCERTAIN`, but now names the
+  command that looks and exits 3 instead of 1, so it no longer shares a code with a refusal.
 - `invoices batch` exits 0 only when every invoice is confirmed and the closing
   receipt is saved. An unfinished run used to exit 0; it now exits 3 if any invoice
   is or may be saved and 1 if none can be, and says how many were confirmed.

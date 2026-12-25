@@ -110,7 +110,7 @@ export function classifyError(caught: unknown, ctx: ErrorContext): AxiError {
 
   const rules: ReadonlyArray<[RegExp, () => AxiError]> = [
     [
-      /^MAY BE SAVED:/,
+      /^(MAY BE SAVED|UNCERTAIN):/,
       () => ({
         code: 'MAY_BE_SAVED',
         message,

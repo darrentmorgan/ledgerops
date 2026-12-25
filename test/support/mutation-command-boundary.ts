@@ -179,16 +179,19 @@ export function mutationCommandBoundaryTests(spec: MutationCommandBoundarySpec):
       const output = await spec.run(spec.command, [...format, ...args(), '--execute'])
       expect(spec.apiMethod).toHaveBeenCalledTimes(1)
       if (spec.optionalLookup) expect(spec.optionalLookup).not.toHaveBeenCalled()
-      expect((output.error as Error & {oclif?: {exit?: number}})?.oclif?.exit).toBe(1)
+      expect((output.error as Error & {oclif?: {exit?: number}})?.oclif?.exit).toBe(3)
       expect(output.stdout).not.toContain(spec.expectedResultLine)
       if (format[0] === '--toon') {
         const doc = decode(output.stdout) as {error?: string; code?: string}
         expect(doc.error).toMatch(/UNCERTAIN.*unverified/i)
         expect(doc.error).toMatch(/do not retry/i)
+        expect(doc.error).toMatch(/until you have looked: ledgerops /)
+        expect(doc.code).toBe('MAY_BE_SAVED')
         expect(doc.error).not.toContain('synthetic rejected value')
       } else {
         expect(output.error?.message).toMatch(/UNCERTAIN.*unverified/i)
         expect(output.error?.message).toMatch(/do not retry/i)
+        expect(output.error?.message).toMatch(/until you have looked: ledgerops /)
         expect(output.error?.message).not.toContain('synthetic rejected value')
         if (format[0] === '--json') expect(JSON.parse(output.stdout)).toBeNull()
         else expect(output.stdout).toBe('')

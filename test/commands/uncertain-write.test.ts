@@ -139,6 +139,20 @@ describe('a write that Xero may have saved', () => {
     expect(writes).toEqual(['PUT /Invoices'])
   })
 
+  it.each([
+    ['an empty body', ''],
+    ['a gateway page', '<html></html>'],
+    ['JSON that stops half way', '{"Invoices":['],
+  ])('exits 3 and names the look command after a 200 with %s', async (_label, body) => {
+    reply = answer(200, body)
+    const output = await run(InvoicesCreate, ['--json', '--file', invoiceFile])
+    expect(output.message).toMatch(/^UNCERTAIN:/)
+    expect(output.message).toContain('ledgerops invoices list --contact-id c --profile synthetic-profile')
+    expect(output.exit).toBe(3)
+    expect(output.stdout).toBe('null')
+    expect(writes).toEqual(['PUT /Invoices'])
+  })
+
   it('gives the same answer as one TOON document', async () => {
     reply = drop
     const output = await run(InvoicesCreate, ['--toon', '--file', invoiceFile])

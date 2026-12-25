@@ -247,11 +247,8 @@ export abstract class BaseCommand extends Command {
   }
 
   protected mutationError(caught: unknown, flags: {json?: boolean}, payload?: Record<string, unknown>): never {
-    if (caught instanceof DirectMutationResultFailure) {
-      if (flags.json) this.log('null')
-      this.error(caught.message, {exit: 1})
-    }
-    if (caught instanceof UncertainDispatchError) {
+    // Sent, but not confirmed: no clear answer came back, or an answer that fails our own checks.
+    if (caught instanceof DirectMutationResultFailure || caught instanceof UncertainDispatchError) {
       if (flags.json) this.log('null')
       const look = this.lookCommand(payload)
       const pages = listsInPages(this.lookTopicStep(payload))
