@@ -326,7 +326,7 @@ export const invoiceFileCreateSchema = withContact(
 export const invoiceFileUpdateSchema = filePayload(
   z.object({
     invoiceID: nonempty,
-    contact: contactRelationship.optional(),
+    ...contactFields,
     ...documentDates,
     lineItems: fileUpdateLineItems,
   }),
@@ -342,7 +342,7 @@ export const quoteFileCreateSchema = withContact(
 export const quoteFileUpdateSchema = filePayload(
   z.object({
     quoteID: nonempty,
-    contact: contactRelationship.optional(),
+    ...contactFields,
     ...documentDates,
     lineItems: fileUpdateLineItems,
   }),
@@ -365,8 +365,10 @@ export const bankTransactionFileCreateSchema = withContact(
 export const bankTransactionFileUpdateSchema = filePayload(
   z.object({
     bankTransactionID: nonempty,
-    contact: contactRelationship.optional(),
+    ...contactFields,
     bankAccount: accountRelationship.optional(),
+    bankAccountID: nonempty.optional(),
+    bankAccountId: nonempty.optional(),
     ...documentDates,
     lineItems: fileUpdateLineItems,
   }),
@@ -383,7 +385,7 @@ export const creditNoteFileCreateSchema = withContact(
 export const creditNoteFileUpdateSchema = filePayload(
   z.object({
     creditNoteID: nonempty,
-    contact: contactRelationship.optional(),
+    ...contactFields,
     ...documentDates,
     lineItems: fileUpdateLineItems,
   }),

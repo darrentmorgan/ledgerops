@@ -1,0 +1,43 @@
+import {describe, expect, it} from 'vitest'
+import {unknownFileFields} from '../../src/lib/file-fields.js'
+
+describe('names the SDK would drop from a file payload', () => {
+  it.each([
+    ['Invoice', {currency: 'USD'}, 'currency', 'currencyCode'],
+    ['Invoice', {exchangeRate: 1.2}, 'exchangeRate', 'currencyRate'],
+    ['Invoice', {CurrencyCode: 'USD'}, 'CurrencyCode', 'currencyCode'],
+    ['Invoice', {refrence: 'x'}, 'refrence', 'reference'],
+    ['Invoice', {lineItems: [{description: 'a'}, {taxtype: 'NONE'}]}, 'lineItems.1.taxtype', 'taxType'],
+    ['Invoice', {contact: {email: 'a@example.invalid'}}, 'contact.email', 'emailAddress'],
+    ['Contact', {email: 'a@example.invalid'}, 'email', 'emailAddress'],
+    ['Contact', {phone: '123'}, 'phone', 'phones'],
+    ['Item', {salesDetails: {price: 1}}, 'salesDetails.price', 'unitPrice'],
+    ['ManualJournal', {journalLines: [{account: '200'}]}, 'journalLines.0.account', 'accountCode'],
+    ['Account', {class: 'ASSET'}, 'class', '_class'],
+  ] as const)('refuses a %s with %j and suggests the right name', (type, data, path, suggestion) => {
+    const [line, ...rest] = unknownFileFields(data, type)
+    expect(rest).toEqual([])
+    expect(line).toContain(`${path}: unknown name, so it would not be sent.`)
+    expect(line).toContain(`Did you mean "${suggestion}"`)
+  })
+
+  it('names an unknown field without inventing a suggestion', () => {
+    expect(unknownFileFields({zzzzzz: 1}, 'Invoice')).toEqual(['  zzzzzz: unknown name, so it would not be sent.'])
+  })
+
+  it('refuses a list or object written as something else, which would be sent empty', () => {
+    expect(unknownFileFields({phones: '123'}, 'Contact')).toEqual(['  phones: must be a list'])
+    expect(unknownFileFields({contact: 'Synthetic'}, 'Invoice')).toEqual(['  contact: must be an object'])
+  })
+
+  it('accepts names the SDK knows at every depth, nulls and plain values', () => {
+    const data = {
+      type: 'ACCREC',
+      currencyCode: 'USD',
+      dueDate: null,
+      contact: {name: 'Synthetic', phones: [{phoneNumber: '1'}]},
+      lineItems: [{description: 'a', tracking: [{name: 'Region', option: 'East'}]}],
+    }
+    expect(unknownFileFields(data, 'Invoice')).toEqual([])
+  })
+})

@@ -6,6 +6,11 @@
 
 type FileData = Record<string, unknown>
 
+/** Two spellings of one ID that disagree. Picking either would drop the other, so leave both to be refused. */
+function disagree(first: unknown, second: unknown): boolean {
+  return first !== undefined && second !== undefined && first !== second
+}
+
 /**
  * Extracts a contact ID from file data, accepting multiple casing conventions.
  * Looks for: contactID, contactId, or contact.contactID
@@ -45,7 +50,7 @@ export function extractAccountId(data: FileData): string | undefined {
  * If contactId/contactID is at top level, wraps it in { contact: { contactID } }.
  */
 export function ensureContactNested(data: FileData): FileData {
-  if (data.contact) return data
+  if (data.contact || disagree(data.contactID, data.contactId)) return data
   const contactId = extractContactId(data)
   if (contactId) {
     const {contactID: _a, contactId: _b, ...rest} = data
@@ -58,7 +63,7 @@ export function ensureContactNested(data: FileData): FileData {
  * Ensures the file data has an invoice nested object for the API.
  */
 export function ensureInvoiceNested(data: FileData): FileData {
-  if (data.invoice) return data
+  if (data.invoice || disagree(data.invoiceID, data.invoiceId)) return data
   const invoiceId = extractInvoiceId(data)
   if (invoiceId) {
     const {invoiceID: _a, invoiceId: _b, ...rest} = data
@@ -79,7 +84,7 @@ export function ensureInvoiceNested(data: FileData): FileData {
  * Ensures the file data has an account nested object for the API.
  */
 export function ensureAccountNested(data: FileData): FileData {
-  if (data.account) return data
+  if (data.account || disagree(data.accountID, data.accountId)) return data
   const accountId = extractAccountId(data)
   if (accountId) {
     const {accountID: _a, accountId: _b, ...rest} = data
@@ -96,7 +101,7 @@ export function ensureAccountNested(data: FileData): FileData {
  * Ensures the file data has a bankAccount nested object for the API.
  */
 export function ensureBankAccountNested(data: FileData): FileData {
-  if (data.bankAccount) return data
+  if (data.bankAccount || disagree(data.bankAccountID, data.bankAccountId)) return data
   const id = (data.bankAccountId ?? data.bankAccountID) as string | undefined
   if (id) {
     const {bankAccountId: _a, bankAccountID: _b, ...rest} = data
