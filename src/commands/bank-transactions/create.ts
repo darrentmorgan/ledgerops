@@ -37,10 +37,9 @@ export default class BankTransactionsCreate extends BaseCommand {
     let bankTransaction: BankTransaction
 
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = bankTransactionFileCreateSchema.safeParse(fileData)
-      if (!parsed.success) this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      bankTransaction = ensureBankAccountNested(ensureContactNested(fileData)) as unknown as BankTransaction
+      bankTransaction = this.readMutationFile(flags, bankTransactionFileCreateSchema, 'BankTransaction', data =>
+        ensureBankAccountNested(ensureContactNested(data)),
+      ) as unknown as BankTransaction
     } else {
       const data = {
         type: flags.type,

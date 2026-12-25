@@ -62,14 +62,8 @@ export default class InvoicesCreate extends BaseCommand {
     let invoiceType: string | undefined
 
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = invoiceFileCreateSchema.safeParse(fileData)
-      if (!parsed.success) {
-        this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      }
-
-      invoice = ensureContactNested(fileData) as Invoice
-      invoiceType = typeof parsed.data.type === 'string' ? parsed.data.type : undefined
+      invoice = this.readMutationFile(flags, invoiceFileCreateSchema, 'Invoice', ensureContactNested) as Invoice
+      invoiceType = typeof invoice.type === 'string' ? invoice.type : undefined
       summary = [
         `type ${invoiceType ?? 'ACCREC'}`,
         `${Array.isArray(invoice.lineItems) ? invoice.lineItems.length : 0} line item(s)`,

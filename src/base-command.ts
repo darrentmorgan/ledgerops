@@ -35,6 +35,9 @@ import {
   type StepValues,
 } from './lib/axi/catalog.js'
 import {READ_COMMANDS} from './lib/inventory/scanner.js'
+import {unknownFileFields, type FileRecordType} from './lib/file-fields.js'
+import {formatZodError} from './lib/validators.js'
+import type {z} from 'zod'
 
 type ParsedFlags = FormatFlags & Record<string, unknown>
 
@@ -452,6 +455,34 @@ export abstract class BaseCommand extends Command {
     } catch {
       return undefined
     }
+  }
+
+  /**
+   * The one way a mutation reads its `--file`. It refuses data flags beside the file, which would be
+   * ignored, and any name in the file that would not reach Xero. `normalize` runs first, so what is
+   * checked is what would be sent.
+   */
+  protected readMutationFile(
+    flags: Record<string, unknown> & {file?: string},
+    schema: z.ZodType,
+    type: FileRecordType,
+    normalize: (data: Record<string, unknown>) => Record<string, unknown> = data => data,
+  ): Record<string, unknown> {
+    const shared = new Set(['file', ...Object.keys(BaseCommand.baseFlags), ...Object.keys(BaseCommand.mutationFlags)])
+    const ignored = Object.keys(flags).filter(name => !shared.has(name) && flags[name] !== undefined)
+    if (ignored.length > 0) {
+      const names = ignored.map(name => `--${name}`).join(', ')
+      this.error(`Validation errors:\n  ${names}: cannot be used with --file. Put the value in the file instead.`)
+    }
+
+    const data = this.readJsonFile(flags.file as string)
+    const parsed = schema.safeParse(data)
+    const isObject = data !== null && typeof data === 'object' && !Array.isArray(data)
+    const payload = isObject ? normalize(data as Record<string, unknown>) : {}
+    const problems = unknownFileFields(payload, type)
+    if (!parsed.success) problems.push(formatZodError(parsed.error))
+    if (problems.length > 0) this.error(`Validation errors:\n${problems.join('\n')}`)
+    return payload
   }
 
   protected readJsonFile(filePath: string): unknown {

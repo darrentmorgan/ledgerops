@@ -15,7 +15,19 @@
   account for bank transactions; an account and an invoice, credit note,
   prepayment or overpayment for payments; a description or `itemCode` on each
   line; and an amount with an account on each non-blank journal line. Other
-  SDK fields still pass through unchanged.
+  fields the SDK knows still pass through unchanged.
+- **Changed promise:** a `--file` name the SDK does not know is now refused before
+  preview, at any depth. This file used to say other fields "pass through
+  unchanged", but such names (`currency`, `exchangeRate`, `taxtype`, `email`,
+  `phone`) never reached Xero: they were dropped and the command exited 0. The
+  refusal names each one and suggests the right name when one is close. Files that carry extra notes
+  or misspelled names must be corrected.
+- `--file` updates of invoices, quotes, credit notes and bank transactions now
+  accept `contactId`, and bank transactions accept `bankAccountId`, as creates
+  already did. Updates used to drop them. An ID given twice is refused when
+  the two do not agree.
+- Data flags beside `--file`, such as `--reference` or `--date`, are now refused.
+  They used to be ignored.
 
 ## 0.1.0: ledgerops becomes the primary command
 

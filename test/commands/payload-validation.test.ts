@@ -15,6 +15,9 @@ import ManualJournalsCreate from '../../src/commands/manual-journals/create.js'
 import ManualJournalsUpdate from '../../src/commands/manual-journals/update.js'
 import ItemsCreate from '../../src/commands/items/create.js'
 import ItemsUpdate from '../../src/commands/items/update.js'
+import ContactsCreate from '../../src/commands/contacts/create.js'
+import ContactsUpdate from '../../src/commands/contacts/update.js'
+import AccountsUpdate from '../../src/commands/accounts/update.js'
 import type {CommandClass} from '../support/mutation-command-boundary.js'
 
 const mocks = vi.hoisted(() => ({
@@ -356,5 +359,97 @@ describe('validated extended payloads', () => {
     expect(output.error?.message).toBe('synthetic target refusal')
     expect(mocks.dispatch).not.toHaveBeenCalled()
     expect(output.stdout).toBe('')
+  })
+})
+
+const everyFileCommand = [
+  ...cases,
+  {name: 'contacts create', command: ContactsCreate, good: {name: 'Synthetic'}},
+  {name: 'contacts update', command: ContactsUpdate, good: {contactID: 'contact'}},
+  {name: 'accounts update', command: AccountsUpdate, good: {accountID: 'account'}},
+]
+
+describe('nothing in or beside a file is dropped in silence', () => {
+  it.each(everyFileCommand)('$name refuses a name that would not be sent', async ({command, good}) => {
+    for (const execute of [[], ['--execute']]) {
+      const output = await run(command, ['--json', '--file', file({...good, refrence: 'x'}), ...execute])
+      expect(output.error?.message).toContain('refrence: unknown name, so it would not be sent.')
+      expect((output.error as Error & {oclif?: {exit?: number}}).oclif?.exit).toBe(2)
+      expect(output.stdout).toBe('')
+    }
+    expect(mocks.dispatch).not.toHaveBeenCalled()
+  })
+
+  it.each(everyFileCommand)('$name still previews a file with known names only', async ({command, good}) => {
+    const output = await run(command, ['--json', '--file', file(good)])
+    expect(output.error).toBeUndefined()
+    expect(JSON.parse(output.stdout).payload).toEqual(good)
+  })
+
+  it('refuses every data flag of every command beside --file', async () => {
+    const shared = ['file', 'profile', 'client-id', 'json', 'csv', 'toon', 'execute', 'yes']
+    let checked = 0
+    for (const {command, good} of everyFileCommand) {
+      const flags = (command as unknown as {flags: Record<string, {type: string; options?: string[]}>}).flags
+      for (const [name, flag] of Object.entries(flags)) {
+        if (shared.includes(name)) continue
+        checked += 1
+        const value = flag.type === 'boolean' ? [] : [flag.options?.[0] ?? '1']
+        const output = await run(command, ['--json', '--file', file(good), `--${name}`, ...value, '--execute'])
+        // A flag may also declare the conflict itself, and then oclif words the refusal.
+        expect([
+          expect.stringContaining(`--${name}: cannot be used with --file`),
+          expect.stringMatching(new RegExp(`--file=.* cannot also be provided when using --${name}\\b`)),
+        ]).toContainEqual(output.error?.message)
+        expect(output.stdout).toBe('')
+      }
+    }
+    expect(checked).toBeGreaterThan(60)
+    expect(mocks.dispatch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {command: InvoicesUpdate, good: {invoiceID: 'invoice'}},
+    {command: QuotesUpdate, good: {quoteID: 'quote'}},
+    {command: CreditNotesUpdate, good: {creditNoteID: 'credit'}},
+    {command: BankTransactionsUpdate, good: {bankTransactionID: 'bank'}},
+  ])('sends contactId on update %#', async ({command, good}) => {
+    for (const alias of ['contactId', 'contactID']) {
+      const output = await run(command, ['--json', '--file', file({...good, [alias]: 'synthetic-contact'})])
+      expect(output.error).toBeUndefined()
+      expect(JSON.parse(output.stdout).payload).toEqual({...good, contact: {contactID: 'synthetic-contact'}})
+    }
+  })
+
+  it('sends bankAccountId on a bank transaction update', async () => {
+    const output = await run(BankTransactionsUpdate, [
+      '--json',
+      '--file',
+      file({bankTransactionID: 'bank', bankAccountId: 'synthetic-account'}),
+    ])
+    expect(output.error).toBeUndefined()
+    expect(JSON.parse(output.stdout).payload).toEqual({
+      bankTransactionID: 'bank',
+      bankAccount: {accountID: 'synthetic-account'},
+    })
+  })
+
+  it('accepts a shorthand that repeats the nested ID, as before', async () => {
+    const good = {type: 'ACCREC', contact, lineItems: [line]}
+    const output = await run(InvoicesCreate, ['--json', '--file', file({...good, contactId: contact.contactID})])
+    expect(output.error).toBeUndefined()
+    expect(JSON.parse(output.stdout).payload).toEqual(good)
+  })
+
+  it('refuses an ID given twice instead of choosing one', async () => {
+    const beside = await run(InvoicesUpdate, ['--json', '--file', file({invoiceID: 'i', contact, contactId: 'other'})])
+    expect(beside.error?.message).toContain('"contact" is already given; keep only one of them.')
+    const twice = await run(InvoicesUpdate, [
+      '--json',
+      '--file',
+      file({invoiceID: 'i', contactId: 'one', contactID: 'two'}),
+    ])
+    expect(twice.error?.message).toMatch(/contactI[dD] and contactI[dD] disagree; keep only one of them/)
+    expect(twice.stdout).toBe('')
   })
 })
