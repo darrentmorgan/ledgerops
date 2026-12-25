@@ -376,6 +376,23 @@ describe('credit-notes create type from flags', () => {
     })
   })
 
+  it.each([
+    ['ACCRECCREDIT', false],
+    ['ACCPAYCREDIT', true],
+  ])('links to the supplier page only for a supplier credit: %s', async (type, linked) => {
+    api.createCreditNotes.mockResolvedValue({body: {creditNotes: [{creditNoteID: CREATE_ID}]}})
+    const file = createFixture({type, contactID: 'synthetic-contact', lineItems: [{description: 'Synthetic'}]})
+    for (const source of [
+      ['--type', type, ...lineFlags],
+      ['--file', file],
+    ]) {
+      const output = await run(CreditNotesCreate, [...source, '--execute'])
+      expect(output.error).toBeUndefined()
+      expect(output.stdout).toContain(`Credit note created: Draft (${CREATE_ID})`)
+      expect(output.stdout.includes('View in Xero:')).toBe(linked)
+    }
+  })
+
   it('asks for a type instead of choosing one, before preview or execute', async () => {
     for (const execute of [[], ['--execute']]) {
       const output = await run(CreditNotesCreate, ['--json', ...lineFlags, ...execute])

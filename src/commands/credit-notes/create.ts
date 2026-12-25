@@ -103,7 +103,9 @@ export default class CreditNotesCreate extends BaseCommand {
           creditNotes: [snapshot.payload as unknown as CreditNote],
         })
         const resource = checkDirectMutationResult(response, 'credit-notes')
-        const shortCode = await this.getOrgShortCode(xero, tenantId)
+        // The only known link opens the supplier page, so a customer credit gets none rather than a wrong one.
+        const isSupplierCredit = (snapshot.payload as unknown as CreditNote).type === CreditNote.TypeEnum.ACCPAYCREDIT
+        const shortCode = isSupplierCredit ? await this.getOrgShortCode(xero, tenantId) : undefined
         const url =
           shortCode && resource?.creditNoteID
             ? creditNoteDeepLink(shortCode, resource.creditNoteID as string)
