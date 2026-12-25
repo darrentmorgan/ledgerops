@@ -438,7 +438,7 @@ describe('nothing in or beside a file is dropped in silence', () => {
       '--file',
       file({invoiceID: 'i', contactId: 'one', contactID: 'two'}),
     ])
-    expect(twice.error?.message).toContain('contactId: unknown name')
+    expect(twice.error?.message).toMatch(/contactI[dD] and contactI[dD] disagree; keep only one of them/)
     expect(twice.stdout).toBe('')
   })
 })

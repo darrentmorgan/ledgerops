@@ -21,6 +21,23 @@ describe('names the SDK would drop from a file payload', () => {
     expect(line).toContain(`Did you mean "${suggestion}"`)
   })
 
+  it.each([
+    [
+      'Invoice',
+      {lineItems: [{quantity: 3, amount: 300}]},
+      '"unitAmount" (the price of one) or "lineAmount" (the line total)?',
+    ],
+    ['Invoice', {lineItems: [{tax: 15}]}, '"taxType" (a code) or "taxAmount" (an amount)?'],
+    [
+      'Invoice',
+      {lineItems: [{tracking: [{category: 'Region', option: 'East'}]}]},
+      '"name" or "trackingCategoryID" (its ID)?',
+    ],
+    ['Payment', {creditNoteID: 'x'}, '"creditNote": {"creditNoteID": "..."}?'],
+  ])('offers every meaning when a name could be more than one: %s %j', (type, data, answer) => {
+    expect(unknownFileFields(data, type)[0]).toContain(`Did you mean ${answer}`)
+  })
+
   it('names an unknown field without inventing a suggestion', () => {
     expect(unknownFileFields({zzzzzz: 1}, 'Invoice')).toEqual(['  zzzzzz: unknown name, so it would not be sent.'])
   })

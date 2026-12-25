@@ -10,11 +10,11 @@ interface SdkAttribute {
   readonly type: string
 }
 
-/** Everyday names people write, mapped to the names the SDK sends. Used only if the record has them. */
+/** Everyday names people write, mapped to the names the SDK sends. Every one the record has is offered. */
 const EVERYDAY_NAMES: Readonly<Record<string, readonly string[]>> = {
   account: ['accountCode'],
   amount: ['unitAmount', 'lineAmount'],
-  category: ['trackingCategoryID', 'name'],
+  category: ['name', 'trackingCategoryID'],
   currency: ['currencyCode', 'defaultCurrency'],
   email: ['emailAddress'],
   exchangerate: ['currencyRate'],
@@ -31,14 +31,19 @@ const EVERYDAY_NAMES: Readonly<Record<string, readonly string[]>> = {
   qty: ['quantity'],
   rate: ['currencyRate'],
   state: ['region'],
-  tax: ['taxType'],
+  tax: ['taxType', 'taxAmount'],
   unitprice: ['unitAmount'],
   zip: ['postalCode'],
 }
 
-/** Extra words for a suggestion whose shape differs from what was written. */
+/** Extra words for a suggestion whose shape or meaning may differ from what was written. */
 const SHAPES: Readonly<Record<string, string>> = {
+  lineAmount: ' (the line total)',
   phones: ' (a list, such as [{"phoneNumber": "..."}])',
+  taxAmount: ' (an amount)',
+  taxType: ' (a code)',
+  trackingCategoryID: ' (its ID)',
+  unitAmount: ' (the price of one)',
 }
 
 /** The SDK's own list of what it sends for a type, or `undefined` when the type is a plain value. */
@@ -55,20 +60,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function suggest(written: string, record: Record<string, unknown>, attributes: readonly SdkAttribute[]): string {
   const names = attributes.map(attribute => attribute.name)
   const plain = written.toLowerCase().replaceAll(/[^a-z0-9]/g, '')
-  const use = (name: string) => ` Did you mean "${name}"${SHAPES[name] ?? ''}?`
+  const use = (...meant: string[]) =>
+    ` Did you mean ${meant.map(name => `"${name}"${SHAPES[name] ?? ''}`).join(' or ')}?`
 
   const sameLetters = names.find(name => name.toLowerCase() === plain)
   if (sameLetters) return use(sameLetters)
 
-  const everyday = EVERYDAY_NAMES[plain]?.find(name => names.includes(name))
-  if (everyday) return use(everyday)
+  const everyday = (EVERYDAY_NAMES[plain] ?? []).filter(name => names.includes(name))
+  if (everyday.length > 0) return use(...everyday)
 
   // `contactId` beside `contact`: the shorthand is only read when the nested object is absent.
   const nested = plain.endsWith('id') ? names.find(name => `${name.toLowerCase()}id` === plain) : undefined
   if (nested) {
-    return record[nested] === undefined
-      ? ` Did you mean "${nested}"?`
-      : ` "${nested}" is already given; keep only one of them.`
+    if (record[nested] !== undefined) return ` "${nested}" is already given; keep only one of them.`
+    const spellings = Object.keys(record).filter(name => name.toLowerCase() === plain)
+    if (spellings.length > 1) return ` ${spellings.join(' and ')} disagree; keep only one of them.`
+    const id = nested === 'bankAccount' ? 'accountID' : `${nested}ID`
+    return ` Did you mean "${nested}": {"${id}": "..."}?`
   }
 
   const tolerance = Math.max(1, Math.floor(plain.length / 4))

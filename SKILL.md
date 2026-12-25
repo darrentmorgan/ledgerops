@@ -54,11 +54,12 @@ bind the record identifier into the digest and show submitted fields, not a fetc
 diff. A surrounding workflow's login, token refresh or explicitly live identity/read
 step can still make network calls. Synthetic examples are not live verification.
 
-A `--file` payload uses the SDK's field names (`currencyCode`, `currencyRate`,
+A JSON `--file` payload uses the SDK's field names (`currencyCode`, `currencyRate`,
 `taxType`, `emailAddress`). Any other name is refused before preview, with a
-suggestion, because it would never be sent. `contactId` and `bankAccountId` are
-accepted as shorthands. Do not combine `--file` with data flags such as
-`--reference` or `--date`; that is refused too.
+suggestion when one is close, because it would never be sent. Records that refer to
+a contact or bank account also accept `contactId` or `bankAccountId`. Do not combine
+a JSON `--file` with data flags such as `--reference` or `--date`; that is refused
+too. `invoices batch` reads a CSV and still needs its own flags.
 
 `--execute` is required for mutation dispatch. `--yes` only answers confirmation
 and never dispatches alone. Human-readable execution prompts only when stdin and

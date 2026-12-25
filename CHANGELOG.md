@@ -20,12 +20,12 @@
   preview, at any depth. This file used to say other fields "pass through
   unchanged", but such names (`currency`, `exchangeRate`, `taxtype`, `email`,
   `phone`) never reached Xero: they were dropped and the command exited 0. The
-  refusal names each one and suggests the right name. Files that carry extra notes
+  refusal names each one and suggests the right name when one is close. Files that carry extra notes
   or misspelled names must be corrected.
 - `--file` updates of invoices, quotes, credit notes and bank transactions now
   accept `contactId`, and bank transactions accept `bankAccountId`, as creates
-  already did. Updates used to drop them. Giving the same ID twice with different
-  values is refused.
+  already did. Updates used to drop them. An ID given twice is refused: as
+  a shorthand beside its nested object, or in two spellings that disagree.
 - Data flags beside `--file`, such as `--reference` or `--date`, are now refused.
   They used to be ignored.
 
