@@ -12,6 +12,12 @@ import {
   type MutationDescriptor,
   type MutationDescriptorSnapshot,
 } from './lib/ledgerops/mutation-gate.js'
+import {
+  classifyDispatchFailure,
+  MAY_BE_SAVED_EXIT,
+  NotSentError,
+  UncertainDispatchError,
+} from './lib/ledgerops/uncertain-dispatch.js'
 import {resolveErrorFormat, resolveOutputFormat, type FormatFlags} from './lib/axi/format.js'
 import {
   hasMorePages,
@@ -216,20 +222,25 @@ export abstract class BaseCommand extends Command {
     credentials: {profileName: string; clientId: string},
     operation: (xero: XeroClient, tenantId: string) => Promise<T>,
   ): Promise<T> {
-    // The transport sanitizes provider errors. Preserve our result classification
-    // across that boundary so JSON failure output can be explicit and parseable.
-    let resultFailure: DirectMutationResultFailure | undefined
+    // The transport sanitizes provider errors, which would lose whether the write may
+    // have been saved. Classify the raw failure here and preserve it across that boundary.
+    let classified: Error | undefined
     try {
       return await withSingleAttempt(credentials.profileName, credentials.clientId, async (xero, tenantId) => {
         try {
           return await operation(xero, tenantId)
         } catch (caught) {
-          if (caught instanceof DirectMutationResultFailure) resultFailure = caught
-          throw caught
+          if (caught instanceof DirectMutationResultFailure) {
+            classified = caught
+            throw caught
+          }
+          const failure = classifyDispatchFailure(caught)
+          if (failure instanceof UncertainDispatchError || failure instanceof NotSentError) classified = failure
+          throw failure
         }
       })
     } catch (caught) {
-      throw resultFailure ?? caught
+      throw classified ?? caught
     }
   }
 
@@ -238,7 +249,20 @@ export abstract class BaseCommand extends Command {
       if (flags.json) this.log('null')
       this.error(caught.message, {exit: 1})
     }
+    if (caught instanceof UncertainDispatchError) {
+      if (flags.json) this.log('null')
+      this.error(`${caught.message} Do not send it again until you have looked: ${this.lookCommand()}`, {
+        exit: MAY_BE_SAVED_EXIT,
+      })
+    }
     this.error(caught instanceof Error ? caught.message : String(caught))
+  }
+
+  /** The read that shows whether this command's write reached Xero, with the caller's profile. */
+  protected lookCommand(): string {
+    const topic = this.axiCommand.split(' ').slice(0, -1).join(' ')
+    const list = topic === 'tracking options' ? 'tracking categories list' : `${topic} list`
+    return `${this.axiBin} ${list}${this.axiProfileArg()}`
   }
 
   protected getOutputFormat(flags: FormatFlags): OutputFormat {
@@ -429,8 +453,8 @@ export abstract class BaseCommand extends Command {
 
   /**
    * AXI error path: when output is TOON, a failure prints one structured document on stdout -
-   * error, code and the command that fixes it - and exits 2 for a wrong invocation or 1 for an
-   * intent that cannot be met. Other formats keep their established stderr behavior, and so does
+   * error, code and the command that fixes it - and exits 2 for a wrong invocation, 1 for an
+   * intent that cannot be met or 3 for a write that may be saved. Other formats keep their established stderr behavior, and so does
    * a download sent to stdout with `--out -`: there stdout is usually redirected into the file,
    * and an error document would become that file's contents.
    */

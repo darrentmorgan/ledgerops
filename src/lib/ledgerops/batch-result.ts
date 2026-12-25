@@ -1,6 +1,7 @@
 import type {OutputFormat} from '../formatters.js'
 import {renderDocument} from '../axi/render.js'
 import type {AuditReasonCode, BatchItemOutcome, BatchReceiptCounts} from './types.js'
+import {MAY_BE_SAVED_EXIT} from './uncertain-dispatch.js'
 import type {BatchExecutionSuccess} from './batch-executor.js'
 
 /**
@@ -158,13 +159,54 @@ export function humanizeReasonCode(code: AuditReasonCode): string {
   return label === undefined ? `an unrecognized reason was returned (${code})` : `${label} (${code})`
 }
 
+export interface BatchFailure {
+  /** 3 when any member reached Xero, so a blind re-run could double it; 1 when none did. */
+  readonly exit: 1 | typeof MAY_BE_SAVED_EXIT
+  readonly message: string
+}
+
+/**
+ * What a run that did not finish means for the caller, or `undefined` when every member was
+ * confirmed and the closing receipt is durable. The result record itself is unchanged.
+ */
+export function batchFailure(result: BatchResult, lookCommand: string): BatchFailure | undefined {
+  const {accepted, stopped, dispatchedUnverified, uncertain, notAttempted} = result.counts
+  const total = result.items.length
+  if (accepted === total && result.runState === 'CLOSED') return undefined
+
+  const unconfirmed = dispatchedUnverified + uncertain
+  if (accepted + unconfirmed === 0) {
+    return {
+      exit: 1,
+      message: `Batch ${result.batchId} is not finished: 0 of ${total} invoices were sent to Xero.`,
+    }
+  }
+  if (accepted === total) {
+    return {
+      exit: MAY_BE_SAVED_EXIT,
+      message:
+        `Batch ${result.batchId}: all ${total} invoices are saved in Xero, but the closing receipt was not. ` +
+        'Do not run this file again.',
+    }
+  }
+  return {
+    exit: MAY_BE_SAVED_EXIT,
+    message:
+      `Batch ${result.batchId} is not finished: of ${total} invoices, ${accepted} confirmed in Xero, ` +
+      `${unconfirmed} may be saved but not confirmed, ${stopped + notAttempted} not sent. ` +
+      `Do not run the whole file again. Look first: ${lookCommand}`,
+  }
+}
+
 /** Human table lines, in plain words — no schema names, digests-as-jargon, or kernel states. */
 export function renderBatchResultText(result: BatchResult): readonly string[] {
   const lines: string[] = []
 
   lines.push(
     result.runState === 'CLOSED'
-      ? `Batch ${result.batchId}: run closed.`
+      ? result.counts.accepted === result.items.length
+        ? `Batch ${result.batchId}: run closed.`
+        : `Batch ${result.batchId}: NOT FINISHED. ${result.counts.accepted} of ${result.items.length} confirmed in Xero.`
       : `Batch ${result.batchId}: run outcome is UNCERTAIN — verify manually before treating this as done.`,
   )
 

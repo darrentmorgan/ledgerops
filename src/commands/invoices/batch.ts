@@ -6,7 +6,12 @@ import {executeBatch} from '../../lib/ledgerops/batch-executor.js'
 import {bindBatchManifestTenant} from '../../lib/ledgerops/batch-manifest.js'
 import {observeBatchTarget} from '../../lib/ledgerops/batch-live-provenance.js'
 import {createTargetBinding} from '../../lib/ledgerops/identity.js'
-import {projectBatchResult, renderBatchResult, type BatchResult} from '../../lib/ledgerops/batch-result.js'
+import {
+  batchFailure,
+  projectBatchResult,
+  renderBatchResult,
+  type BatchResult,
+} from '../../lib/ledgerops/batch-result.js'
 import {confirmationTokenFor} from '../../lib/ledgerops/confirmation.js'
 import {createFileReceiptSink, defaultReceiptFilePath} from '../../lib/ledgerops/file-receipt-sink.js'
 import {runMutationGate, type MutationDescriptor} from '../../lib/ledgerops/mutation-gate.js'
@@ -228,5 +233,11 @@ export default class InvoicesBatch extends BaseCommand {
     }
 
     this.log(renderBatchResult(outcome.response, this.getOutputFormat(flags), this.hintContext()))
+    // The result alone stays on stdout; what to do about an unfinished run goes to stderr.
+    const failure = batchFailure(outcome.response, this.lookCommand())
+    if (failure) {
+      this.logToStderr(failure.message)
+      this.exit(failure.exit)
+    }
   }
 }

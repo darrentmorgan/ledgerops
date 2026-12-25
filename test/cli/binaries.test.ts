@@ -1,4 +1,4 @@
-import {execFileSync, spawnSync} from 'node:child_process'
+import {execFileSync, spawn, spawnSync} from 'node:child_process'
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -209,6 +209,29 @@ describe.skipIf(process.platform === 'win32')('AXI entry points', () => {
     expect(result.stdout).toBe('')
     expect(result.stderr).toContain('unknown command `invoices lst`')
   })
+})
+
+describe.skipIf(process.platform === 'win32')('a reader that closes the pipe early', () => {
+  function exitAfterClose(args: readonly string[]): Promise<{status: number | null; stderr: string}> {
+    const child = spawn(process.execPath, [join(binLinkDir(), 'ledgerops'), ...args], {
+      env: childEnv(fakeHome()),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    child.stdout.destroy()
+    let stderr = ''
+    child.stderr.on('data', chunk => {
+      stderr += String(chunk)
+    })
+    return new Promise(done => child.on('close', status => done({status, stderr})))
+  }
+
+  it('ends cleanly instead of with an unsettled-await warning and exit 13', async () => {
+    expect(await exitAfterClose(['schema', '--json'])).toEqual({status: 0, stderr: ''})
+  }, 30_000)
+
+  it('keeps the exit code of a command that failed', async () => {
+    expect((await exitAfterClose(['schema', 'no-such-command', '--toon'])).status).toBe(2)
+  }, 30_000)
 })
 
 /**

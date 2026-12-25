@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {
   AUDIT_REASON_CODES,
+  batchFailure,
   BATCH_RESULT_SCHEMA_VERSION,
   humanizeReasonCode,
   projectBatchResult,
@@ -235,6 +236,25 @@ describe('renderBatchResultText', () => {
     expect(text).toContain('batch-62')
     expect(text).toMatch(/UNCERTAIN/)
     expect(text).toContain('verify manually')
+  })
+})
+
+describe('batchFailure', () => {
+  const failureOf = (members: BatchExecutionMember[], runState: 'CLOSED' | 'UNCERTAIN' = 'CLOSED') =>
+    batchFailure(projectBatchResult(executionOf(members, {runState})), 'ledgerops invoices list')
+
+  it('is silent only when every member is confirmed and the receipt is durable', () => {
+    expect(failureOf([accepted(0, 'plan-a')])).toBeUndefined()
+    expect(failureOf([accepted(0, 'plan-a')], 'UNCERTAIN')?.exit).toBe(3)
+  })
+
+  it('exits 1 when nothing reached Xero and 3 once anything did', () => {
+    expect(failureOf([stopped(0, 'plan-a'), notAttempted(1, 'plan-b')])).toEqual({
+      exit: 1,
+      message: 'Batch batch-62 is not finished: 0 of 2 invoices were sent to Xero.',
+    })
+    expect(failureOf([accepted(0, 'plan-a'), stopped(1, 'plan-b')])?.exit).toBe(3)
+    expect(failureOf([uncertain(0, 'plan-a')])?.exit).toBe(3)
   })
 })
 

@@ -113,13 +113,13 @@ export function mutationCommandBoundaryTests(spec: MutationCommandBoundarySpec):
     )
   }
 
-  it('keeps the default exit code when dispatch itself fails', async () => {
+  it('says the write may be saved, with its own exit code, when dispatch fails without an answer', async () => {
     spec.apiMethod.mockRejectedValue(new Error('synthetic transport failure'))
     const output = await spec.run(spec.command, ['--json', ...args(), '--execute'])
     expect(spec.apiMethod).toHaveBeenCalledTimes(1)
-    expect(output.error?.message).not.toMatch(/UNCERTAIN/)
-    expect((output.error as Error & {oclif?: {exit?: number}})?.oclif?.exit).toBe(2)
-    expect(output.stdout).toBe('')
+    expect(output.error?.message).toMatch(/^MAY BE SAVED:/)
+    expect((output.error as Error & {oclif?: {exit?: number}})?.oclif?.exit).toBe(3)
+    expect(output.stdout.trim()).toBe('null')
   })
 
   const invalidResponses = [
