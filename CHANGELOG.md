@@ -7,6 +7,13 @@
   `--toon` write one complete document to stdout with no report title; the
   title and date print only in table output. `--json` still returns the raw
   report, and a missing report now fails instead of printing nothing.
+- `credit-notes create` from flags now needs `--type ACCRECCREDIT` (you credit a
+  customer) or `--type ACCPAYCREDIT` (a supplier credits you), and refuses without
+  it. It used to make every credit note a supplier credit without saying so. To keep
+  the old behaviour, add `--type ACCPAYCREDIT`. With `--file`, the type stays in the
+  file.
+- `credit-notes create` prints the "View in Xero" link only for a supplier credit.
+  The link opens the supplier credit page, so it was wrong for a customer credit.
 - Mutation payloads are checked before preview and refused with zero dispatch
   when an amount or quantity is not finite (including `Infinity` and JSON
   exponent overflow) or a date is not a real calendar date. `--file` payloads

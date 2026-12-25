@@ -157,7 +157,7 @@ field flags. Never infer file field names by stripping hyphens from flag names.
 | `contacts get` | Object | --contact-id, --contact-number |
 | `contacts list` | Array | --search, --page |
 | `contacts update` | Mutation | --file, --contact-id, --name, --email, --phone, --first-name, --last-name |
-| `credit-notes create` | Mutation | --file, --contact-id, --reference, --description, --quantity, --unit-amount, --account-code, --tax-type |
+| `credit-notes create` | Mutation | --file, --type, --contact-id, --reference, --description, --quantity, --unit-amount, --account-code, --tax-type |
 | `credit-notes list` | Array | --contact-id, --credit-note-number, --page |
 | `credit-notes pdf` | PDF | --credit-note-id, --out |
 | `credit-notes update` | Mutation | --file, --credit-note-id, --contact-id, --date, --reference |
