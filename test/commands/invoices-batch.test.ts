@@ -435,7 +435,7 @@ describe('invoices batch partial and uncertain outcomes', () => {
 
     expect((output.error as {oclif?: {exit?: number}}).oclif?.exit).toBe(3)
     expect(output.stderr).toContain(
-      'of 3 invoices, 1 confirmed in Xero, 1 may be saved but not confirmed, 1 not sent. Do not run the whole file again',
+      'of 3 invoices, 1 confirmed in Xero, 1 may be saved but not confirmed, 0 refused, 1 not sent. Do not run the whole file again',
     )
     expect(output.stderr).toContain(`invoices list --profile ${PROFILE}`)
     expect(transportControl.dispatches).toHaveLength(2)
@@ -475,7 +475,7 @@ describe('invoices batch partial and uncertain outcomes', () => {
     expect(transportControl.dispatches).toHaveLength(1)
     expect(output.stdout).toContain('NOT FINISHED. 0 of 3 confirmed in Xero.')
     expect(output.stdout).not.toContain('run closed')
-    expect(output.stderr).toContain('1 may be saved but not confirmed, 2 not sent')
+    expect(output.stderr).toContain('1 may be saved but not confirmed, 0 refused, 2 not sent')
   })
 })
 

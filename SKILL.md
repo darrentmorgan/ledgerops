@@ -91,7 +91,7 @@ Execution JSON has `schemaVersion: "ledgerops.batch-result.v1"`, `batchId`,
 `haltedAtIndex`. Inspect each item's outcome and optional reason/receipt ID.
 `runState: "UNCERTAIN"` is not success; a closed run still needs member inspection.
 A batch exits 0 only when every member is confirmed and the closing receipt is
-saved. Otherwise it exits 3 if any member reached the provider, or 1 if none did, with the
+saved. Otherwise it exits 3 if any member is or may be saved, or 1 if none can be, with the
 reason on stderr. Do not run the whole file again after exit 3.
 
 Target commands emit JSON without an output flag:

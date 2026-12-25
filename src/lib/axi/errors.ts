@@ -115,7 +115,7 @@ export function classifyError(caught: unknown, ctx: ErrorContext): AxiError {
         code: 'MAY_BE_SAVED',
         message,
         exit: MAY_BE_SAVED_EXIT,
-        help: ['Look in Xero with the command above; send the write again only if the record is not there'],
+        help: ['Look in Xero with the command above; send the write again only if Xero does not show it'],
       }),
     ],
     [

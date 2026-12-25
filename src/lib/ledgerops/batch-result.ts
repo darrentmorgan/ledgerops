@@ -138,7 +138,7 @@ const REASON_CODE_LABELS: Record<AuditReasonCode, string> = {
   INVALID_REQUEST: 'the request was not valid',
   TRANSPORT_BINDING_MISMATCH: 'the transport target did not match the plan',
   DISPATCH_UNCERTAIN: 'it is not known if the mutation reached Xero',
-  DISPATCH_REJECTED: 'Xero rejected the mutation',
+  DISPATCH_REJECTED: 'Xero did not accept the mutation',
   READBACK_UNCERTAIN: 'the read-back check could not confirm the result',
   RECEIPT_WRITE_FAILED: 'the receipt could not be written',
   RECEIPT_SINK_UNAVAILABLE: 'the receipt sink was not available',
@@ -160,7 +160,7 @@ export function humanizeReasonCode(code: AuditReasonCode): string {
 }
 
 export interface BatchFailure {
-  /** 3 when any member reached Xero, so a blind re-run could double it; 1 when none did. */
+  /** 3 when any member is or may be saved, so a blind re-run could double it; 1 when none can be. */
   readonly exit: 1 | typeof MAY_BE_SAVED_EXIT
   readonly message: string
 }
@@ -174,11 +174,16 @@ export function batchFailure(result: BatchResult, lookCommand: string): BatchFai
   const total = result.items.length
   if (accepted === total && result.runState === 'CLOSED') return undefined
 
-  const unconfirmed = dispatchedUnverified + uncertain
+  // The kernel files a refusal under `uncertain`; its reason code says nothing was saved.
+  const refused = result.items.filter(
+    item => item.outcome === 'uncertain' && item.reasonCode === 'DISPATCH_REJECTED',
+  ).length
+  const unconfirmed = dispatchedUnverified + uncertain - refused
+  const notSaved = `${refused} refused, ${stopped + notAttempted} not sent`
   if (accepted + unconfirmed === 0) {
     return {
       exit: 1,
-      message: `Batch ${result.batchId} is not finished: 0 of ${total} invoices were sent to Xero.`,
+      message: `Batch ${result.batchId} is not finished: 0 of ${total} invoices were saved in Xero (${notSaved}).`,
     }
   }
   if (accepted === total) {
@@ -193,7 +198,7 @@ export function batchFailure(result: BatchResult, lookCommand: string): BatchFai
     exit: MAY_BE_SAVED_EXIT,
     message:
       `Batch ${result.batchId} is not finished: of ${total} invoices, ${accepted} confirmed in Xero, ` +
-      `${unconfirmed} may be saved but not confirmed, ${stopped + notAttempted} not sent. ` +
+      `${unconfirmed} may be saved but not confirmed, ${notSaved}. ` +
       `Do not run the whole file again. Look first: ${lookCommand}`,
   }
 }

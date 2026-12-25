@@ -114,7 +114,9 @@ export function mutationCommandBoundaryTests(spec: MutationCommandBoundarySpec):
   }
 
   it('says the write may be saved, with its own exit code, when dispatch fails without an answer', async () => {
-    spec.apiMethod.mockRejectedValue(new Error('synthetic transport failure'))
+    spec.apiMethod.mockRejectedValue(
+      JSON.stringify({response: {statusCode: 0, body: 'socket hang up'}, body: 'socket hang up'}),
+    )
     const output = await spec.run(spec.command, ['--json', ...args(), '--execute'])
     expect(spec.apiMethod).toHaveBeenCalledTimes(1)
     expect(output.error?.message).toMatch(/^MAY BE SAVED:/)

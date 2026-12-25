@@ -9,6 +9,7 @@ import InvoicesCreate from '../../src/commands/invoices/create.js'
 import InvoicesUpdate from '../../src/commands/invoices/update.js'
 import PaymentsCreate from '../../src/commands/payments/create.js'
 import TrackingOptionsCreate from '../../src/commands/tracking/options/create.js'
+import {classifyDispatchFailure, UncertainDispatchError} from '../../src/lib/ledgerops/uncertain-dispatch.js'
 import type {CommandClass} from '../support/mutation-command-boundary.js'
 
 /**
@@ -184,6 +185,30 @@ describe('a write that was certainly not saved', () => {
     expect(output.exit).toBe(2)
     expect(output.stdout).toBe('')
     expect(writes).toHaveLength(1)
+  })
+
+  it('keeps the real error when the SDK fails before it makes a request', async () => {
+    const fetched = join(root, 'fetched.json')
+    writeFileSync(fetched, JSON.stringify({invoiceID: 'i', updatedDateUTC: '2026-01-01T00:00:00.000Z'}))
+    const output = await run(InvoicesUpdate, ['--json', '--file', fetched])
+    expect(output.message).not.toContain('MAY BE SAVED')
+    expect(output.message).toContain('toISOString')
+    expect(output.exit).toBe(2)
+    expect(writes).toHaveLength(0)
+  })
+
+  it.each([
+    ['connect ETIMEDOUT 192.0.2.1:443', false],
+    ['connect ENETUNREACH 192.0.2.1:443', false],
+    ['getaddrinfo EAI_AGAIN api.example.invalid', false],
+    ['self-signed certificate', false],
+    ['read ETIMEDOUT', true],
+    ['read ECONNRESET', true],
+    ['socket hang up', true],
+    ['', true],
+  ])('reads "%s" as possibly saved: %s', (body, maybeSaved) => {
+    const failure = classifyDispatchFailure(JSON.stringify({response: {statusCode: 0, body}, body}))
+    expect(failure instanceof UncertainDispatchError).toBe(maybeSaved)
   })
 
   it('says nothing was sent when the connection never opened', async () => {

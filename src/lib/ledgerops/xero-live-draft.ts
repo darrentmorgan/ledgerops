@@ -1,6 +1,7 @@
 import {XeroClient} from 'xero-node'
 import {containsSecretShapedData, containsTenantIdentifier} from './data-hygiene.js'
 import {createTargetBinding, sameBinding} from './identity.js'
+import {provesNothingSaved} from './uncertain-dispatch.js'
 import type {
   MutationTransport,
   TargetBinding,
@@ -187,7 +188,10 @@ export function createXeroLiveDraftTransport(
       let response: unknown
       try {
         response = await spec.create(client, tenantId, input.payload, input.planDigest)
-      } catch {
+      } catch (error) {
+        // A refusal, or a connection that never opened, is a known answer: nothing was saved.
+        // Anything else has unknown server-side state and stays a failure the executor marks UNCERTAIN.
+        if (provesNothingSaved(error)) return {accepted: false}
         throw new XeroLiveDraftFailure('DISPATCH_FAILED')
       }
 

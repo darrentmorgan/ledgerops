@@ -29,7 +29,7 @@ execution observes the selected tenant and checks organisation access using one
 fixed client, before opening the receipt sink. Unrelated connections cannot select
 the target. A refusal at this stage dispatches nothing. Execution is once per
 member; a batch is not an atomic transaction or a promise of rollback. An unfinished
-batch exits 3 if any member reached Xero and 1 if none did.
+batch exits 3 if any member is or may be saved and 1 if none can be.
 
 ## Offline target apply
 

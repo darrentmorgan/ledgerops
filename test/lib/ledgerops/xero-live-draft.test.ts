@@ -145,6 +145,34 @@ describe('xero live DRAFT transport', () => {
     expect(client.accountingApi.createInvoices).not.toHaveBeenCalled()
   })
 
+  it.each([
+    [400, 'validation'],
+    [401, ''],
+    [429, ''],
+    [0, 'connect ECONNREFUSED 192.0.2.1:443'],
+  ])('reports a %i "%s" as not accepted, because nothing was saved', async (statusCode, body) => {
+    const identity = identityFor('invoices')
+    const createInvoices = vi.fn(async () => {
+      throw JSON.stringify({response: {statusCode, body}, body})
+    })
+    const transport = createXeroLiveDraftTransport(identity, depsFor(fakeDraftClient({createInvoices})))
+    await expect(transport.dispatch(dispatchRequest(identity))).resolves.toEqual({accepted: false})
+    expect(createInvoices).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [0, 'socket hang up'],
+    [408, ''],
+    [503, ''],
+  ])('keeps a %i "%s" as an unknown outcome', async (statusCode, body) => {
+    const identity = identityFor('invoices')
+    const createInvoices = vi.fn(async () => {
+      throw JSON.stringify({response: {statusCode, body}, body})
+    })
+    const transport = createXeroLiveDraftTransport(identity, depsFor(fakeDraftClient({createInvoices})))
+    await expect(transport.dispatch(dispatchRequest(identity))).rejects.toMatchObject({reasonCode: 'DISPATCH_FAILED'})
+  })
+
   it('never dispatches the same plan digest twice, even after a failed remote call', async () => {
     const identity = identityFor('invoices')
     const failing = fakeDraftClient({

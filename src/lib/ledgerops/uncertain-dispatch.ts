@@ -25,15 +25,18 @@ interface ProviderFailure {
   readonly detail: string
 }
 
-/** The SDK rejects with its HTTP error serialised as a JSON string; status 0 means no response arrived. */
-function providerFailure(caught: unknown): ProviderFailure {
+/**
+ * The SDK rejects with its HTTP error serialised as a JSON string; status 0 means no response
+ * arrived. `undefined` means a plain error, which the SDK raises only before it makes a request.
+ */
+function providerFailure(caught: unknown): ProviderFailure | undefined {
   let value: unknown = caught
   const text = caught instanceof Error ? caught.message : caught
   if (typeof text === 'string') {
     try {
       value = JSON.parse(text)
     } catch {
-      return {statusCode: 0, detail: text}
+      return caught instanceof Error ? undefined : {statusCode: 0, detail: text}
     }
   }
   const {response, body} = (value ?? {}) as {
@@ -44,19 +47,38 @@ function providerFailure(caught: unknown): ProviderFailure {
   return {statusCode: typeof status === 'number' ? status : 0, detail: typeof body === 'string' ? body : ''}
 }
 
+function isRefusal(statusCode: number): boolean {
+  return statusCode >= 400 && statusCode < 500 && statusCode !== 408
+}
+
 /**
- * Decide what a failed write means. Only an answer that proves nothing was saved keeps its own error:
- * a 4xx refusal (except 408, a timeout), a connection that never opened, or an SDK argument check that
- * runs before the request. Everything else, including a dropped connection, a 5xx and an unreadable
- * success, may have been saved.
+ * True only when the SDK's own answer proves nothing was saved: Xero refused the write, or the
+ * connection never opened. A plain error proves nothing here, so it stays false.
+ */
+export function provesNothingSaved(caught: unknown): boolean {
+  const failure = providerFailure(caught)
+  if (!failure) return false
+  return isRefusal(failure.statusCode) || classifyDispatchFailure(caught) instanceof NotSentError
+}
+
+/** The TCP connection, name lookup or TLS handshake failed, so no request was ever written. */
+const NEVER_CONNECTED = /^(connect|getaddrinfo) E[A-Z_]+\b|certificate/i
+
+/**
+ * Decide what a failed write means. Only a failure that proves nothing was saved keeps its own error:
+ * a 4xx refusal (except 408, a timeout), a connection that never opened, or an error raised while
+ * the request was still being built. Everything else, including a dropped connection, a 5xx and a
+ * reply cut short, may have been saved.
  */
 export function classifyDispatchFailure(caught: unknown): unknown {
-  const {statusCode, detail} = providerFailure(caught)
-  if (statusCode >= 400 && statusCode < 500 && statusCode !== 408) return caught
-  if (statusCode === 0) {
-    if (/^(connect ECONNREFUSED|getaddrinfo (ENOTFOUND|EAI_AGAIN))\b/.test(detail)) return new NotSentError()
-    if (/^Required parameter \w+ was null or undefined/.test(detail)) return caught
-    return new UncertainDispatchError('no answer came back from Xero.')
+  const failure = providerFailure(caught)
+  if (!failure) return caught
+  const {statusCode, detail} = failure
+  if (isRefusal(statusCode)) return caught
+  if (statusCode !== 0) {
+    return new UncertainDispatchError(`Xero's answer (HTTP ${statusCode}) does not say whether it was saved.`)
   }
-  return new UncertainDispatchError(`Xero's answer (HTTP ${statusCode}) does not say whether it was saved.`)
+  return NEVER_CONNECTED.test(detail)
+    ? new NotSentError()
+    : new UncertainDispatchError('no answer came back from Xero.')
 }
