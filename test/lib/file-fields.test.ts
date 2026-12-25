@@ -35,6 +35,10 @@ describe('names the SDK would drop from a file payload', () => {
     ],
     ['Invoice', {lineItems: [{netAmount: 300}]}, '"unitAmount" (the price of one) or "lineAmount" (the line total)?'],
     ['Invoice', {lineItems: [{accountNo: '200'}]}, '"accountCode"?'],
+    ['Invoice', {lineItems: [{discountValue: 50}]}, '"discountAmount" (an amount) or "discountRate" (a percentage)?'],
+    ['Invoice', {currencyName: 'USD'}, '"currencyCode"?'],
+    ['Invoice', {refernece: 'x'}, '"reference"?'],
+    ['Invoice', {lineItems: [{tracking: [{optionId: 'x'}]}]}, '"trackingOptionID" (its ID)?'],
     ['Invoice', {invoiceNo: 'x'}, '"invoiceNumber"?'],
     ['CreditNote', {creditNoteNo: 'x'}, '"creditNoteNumber"?'],
     ['Quote', {quoteNo: 'x'}, '"quoteNumber"?'],
@@ -45,7 +49,13 @@ describe('names the SDK would drop from a file payload', () => {
     expect(unknownFileFields(data, type)[0]).toContain(`Did you mean ${answer}`)
   })
 
-  it.each([{lineItems: [{grossAmount: 1}]}, {lineItems: [{lineItemNo: 1}]}])('does not guess for %j', data => {
+  it.each([
+    {lineItems: [{grossAmount: 1}]},
+    {lineItems: [{lineItemNo: 1}]},
+    {lineItems: [{discountCode: 'x'}]},
+    {bankAccountName: 'x'},
+    {contact: {discountId: 'x'}},
+  ])('does not guess for %j', data => {
     expect(unknownFileFields(data, 'Invoice')[0]).not.toContain('Did you mean')
   })
 

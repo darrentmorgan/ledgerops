@@ -17,8 +17,12 @@ const EVERYDAY_NAMES: Readonly<Record<string, readonly string[]>> = {
   amount: ['unitAmount', 'lineAmount'],
   contactno: ['contactNumber'],
   creditnoteno: ['creditNoteNumber'],
+  categoryid: ['trackingCategoryID'],
   category: ['name', 'trackingCategoryID'],
+  currencyname: ['currencyCode'],
   currency: ['currencyCode', 'defaultCurrency'],
+  discount: ['discountRate', 'discountAmount'],
+  discountvalue: ['discountAmount', 'discountRate'],
   email: ['emailAddress'],
   exchangerate: ['currencyRate'],
   fxrate: ['currencyRate'],
@@ -30,6 +34,7 @@ const EVERYDAY_NAMES: Readonly<Record<string, readonly string[]>> = {
   netamount: ['unitAmount', 'lineAmount'],
   notes: ['reference', 'description'],
   number: ['invoiceNumber', 'creditNoteNumber', 'quoteNumber', 'phoneNumber'],
+  optionid: ['trackingOptionID'],
   phone: ['phones'],
   postcode: ['postalCode'],
   price: ['unitAmount', 'unitPrice'],
@@ -46,6 +51,8 @@ const EVERYDAY_NAMES: Readonly<Record<string, readonly string[]>> = {
 
 /** Extra words for a suggestion whose shape or meaning may differ from what was written. */
 const SHAPES: Readonly<Record<string, string>> = {
+  discountAmount: ' (an amount)',
+  discountRate: ' (a percentage)',
   lineAmount: ' (the line total)',
   phones: ' (a list, such as [{"phoneNumber": "..."}])',
   taxAmount: ' (an amount)',
@@ -79,7 +86,8 @@ function suggest(written: string, record: Record<string, unknown>, attributes: r
   if (everyday.length > 0) return use(...everyday)
 
   // `contactId` beside `contact`: the shorthand is only read when the nested object is absent.
-  const nested = plain.endsWith('id') ? names.find(name => `${name.toLowerCase()}id` === plain) : undefined
+  const objects = attributes.filter(attribute => attributesOf(attribute.type)).map(attribute => attribute.name)
+  const nested = plain.endsWith('id') ? objects.find(name => `${name.toLowerCase()}id` === plain) : undefined
   if (nested) {
     if (record[nested] !== undefined) return ` "${nested}" is already given; keep only one of them.`
     const spellings = Object.keys(record).filter(name => name.toLowerCase() === plain)
@@ -88,16 +96,17 @@ function suggest(written: string, record: Record<string, unknown>, attributes: r
     return ` Did you mean "${nested}": {"${id}": "..."}?`
   }
 
-  const tolerance = Math.max(1, Math.floor(plain.length / 4))
-  // An ID is only a likely typo of another ID: `...No` is closer in letters to `...ID` than to its number.
-  // Nor is one kind of amount a typo of another, since following that advice changes the total.
-  const closest = names
-    .filter(name => !/ID$/.test(name) || plain.endsWith('id'))
-    .filter(name => !/amount$/i.test(name) || !plain.endsWith('amount'))
-    .map(name => ({name, distance: editDistance(plain, name.toLowerCase())}))
-    .filter(candidate => candidate.distance <= tolerance)
-    .sort((a, b) => a.distance - b.distance)[0]
-  return closest ? use(closest.name) : ''
+  // Only a slip of the finger counts: one letter wrong, missing or extra, or letters swapped. Anything
+  // looser offers a different field, such as a rate for a value, and that advice can change a total.
+  const letters = (word: string) => [...word].sort().join('')
+  const typo =
+    plain.length < 5
+      ? undefined
+      : names.find(name => {
+          const distance = editDistance(plain, name.toLowerCase())
+          return distance === 1 || (distance === 2 && letters(plain) === letters(name.toLowerCase()))
+        })
+  return typo ? use(typo) : ''
 }
 
 /**
