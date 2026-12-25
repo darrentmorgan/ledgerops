@@ -1,5 +1,6 @@
 import {XeroClient} from 'xero-node'
 import {containsSecretShapedData, containsTenantIdentifier} from './data-hygiene.js'
+import {hasProviderFailure} from './direct-result.js'
 import {createTargetBinding, sameBinding} from './identity.js'
 import {provesNothingSaved} from './uncertain-dispatch.js'
 import type {
@@ -92,9 +93,8 @@ interface DraftResourceSpec {
 /**
  * The DRAFT dispatch allowlist: the only resources the Tier 1 lane may write,
  * and for each the single-object create call and the by-id read-back fetch.
- * `summarizeErrors` stays false so a validation failure surfaces as a thrown
- * SDK error (dispatch UNCERTAIN), never as a silently-annotated element. The
- * plan digest rides as Xero's idempotency key, so even a re-send from a fresh
+ * `summarizeErrors` stays false, so a validation failure can arrive as a 200
+ * whose element carries the errors; `dispatch` checks for that. The plan digest rides as Xero's idempotency key, so even a re-send from a fresh
  * process cannot create the draft twice remote-side.
  */
 const DRAFT_RESOURCES: Readonly<Record<string, DraftResourceSpec>> = {
@@ -197,6 +197,10 @@ export function createXeroLiveDraftTransport(
 
       const record = extractSingleRecord(response, spec)
       const id = record[spec.idField]
+      // Refused inside a 200: errors on the element and no real ID mean nothing was saved. Errors
+      // beside a real ID prove nothing, so the read-back still decides.
+      const hasId = typeof id === 'string' && /[1-9a-z]/i.test(id)
+      if (!hasId && hasProviderFailure(record)) return {accepted: false}
       if (typeof id !== 'string' || id.trim() === '') {
         throw new XeroLiveDraftFailure('RESPONSE_INVALID')
       }

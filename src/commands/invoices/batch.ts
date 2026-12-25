@@ -234,7 +234,10 @@ export default class InvoicesBatch extends BaseCommand {
 
     this.log(renderBatchResult(outcome.response, this.getOutputFormat(flags), this.hintContext()))
     // The result alone stays on stdout; what to do about an unfinished run goes to stderr.
-    const failure = batchFailure(outcome.response, this.lookCommand())
+    const failure = batchFailure(
+      outcome.response,
+      `${this.axiBin} invoices list --page-size 100${this.axiProfileArg()}`,
+    )
     if (failure) {
       this.logToStderr(failure.message)
       this.exit(failure.exit)

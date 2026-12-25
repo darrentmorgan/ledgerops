@@ -5,6 +5,7 @@ import type {XeroClient} from 'xero-node'
 import {getProfileClientId, getDefaultProfile} from './lib/profiles.js'
 import {withRetry, withSingleAttempt} from './lib/xero-client.js'
 import {formatOutput, type OutputFormat} from './lib/formatters.js'
+import {lookStep} from './lib/look-command.js'
 import {outputsToStdout} from './lib/file-download.js'
 import {DirectMutationResultFailure} from './lib/ledgerops/direct-result.js'
 import {
@@ -182,7 +183,7 @@ export abstract class BaseCommand extends Command {
         )
       }
     } catch (caught) {
-      this.mutationError(caught, flags)
+      this.mutationError(caught, flags, descriptor.payload)
     }
   }
 
@@ -244,14 +245,14 @@ export abstract class BaseCommand extends Command {
     }
   }
 
-  protected mutationError(caught: unknown, flags: {json?: boolean}): never {
+  protected mutationError(caught: unknown, flags: {json?: boolean}, payload?: Record<string, unknown>): never {
     if (caught instanceof DirectMutationResultFailure) {
       if (flags.json) this.log('null')
       this.error(caught.message, {exit: 1})
     }
     if (caught instanceof UncertainDispatchError) {
       if (flags.json) this.log('null')
-      this.error(`${caught.message} Do not send it again until you have looked: ${this.lookCommand()}`, {
+      this.error(`${caught.message} Do not send it again until you have looked: ${this.lookCommand(payload)}`, {
         exit: MAY_BE_SAVED_EXIT,
       })
     }
@@ -259,10 +260,9 @@ export abstract class BaseCommand extends Command {
   }
 
   /** The read that shows whether this command's write reached Xero, with the caller's profile. */
-  protected lookCommand(): string {
+  protected lookCommand(payload?: Record<string, unknown>): string {
     const topic = this.axiCommand.split(' ').slice(0, -1).join(' ')
-    const list = topic === 'tracking options' ? 'tracking categories list' : `${topic} list`
-    return `${this.axiBin} ${list}${this.axiProfileArg()}`
+    return `${this.axiBin} ${lookStep(topic, payload)}${this.axiProfileArg()}`
   }
 
   protected getOutputFormat(flags: FormatFlags): OutputFormat {

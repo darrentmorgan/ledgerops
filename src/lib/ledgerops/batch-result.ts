@@ -179,7 +179,7 @@ export function batchFailure(result: BatchResult, lookCommand: string): BatchFai
     item => item.outcome === 'uncertain' && item.reasonCode === 'DISPATCH_REJECTED',
   ).length
   const unconfirmed = dispatchedUnverified + uncertain - refused
-  const notSaved = `${refused} refused, ${stopped + notAttempted} not sent`
+  const notSaved = `${refused} not accepted, ${stopped + notAttempted} not sent`
   if (accepted + unconfirmed === 0) {
     return {
       exit: 1,

@@ -25,7 +25,7 @@ export class DirectMutationResultFailure extends Error {
   }
 }
 
-function hasProviderFailure(record: Record<string, unknown>): boolean {
+export function hasProviderFailure(record: Record<string, unknown>): boolean {
   for (const key of ['hasValidationErrors', 'HasValidationErrors', 'hasErrors', 'HasErrors']) {
     const flag = record[key]
     if (flag !== undefined && flag !== null && flag !== false) return true

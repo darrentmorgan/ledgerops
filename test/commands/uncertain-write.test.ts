@@ -132,7 +132,7 @@ describe('a write that Xero may have saved', () => {
     const output = await run(InvoicesCreate, ['--json', '--file', invoiceFile])
     expect(output.message).toMatch(/^MAY BE SAVED:/)
     expect(output.message).toContain('Do not send it again until you have looked')
-    expect(output.message).toContain('ledgerops invoices list --profile synthetic-profile')
+    expect(output.message).toContain('ledgerops invoices list --contact-id c --profile synthetic-profile')
     expect(output.exit).toBe(3)
     expect(output.stdout).toBe('null')
     expect(writes).toEqual(['PUT /Invoices'])
@@ -153,13 +153,13 @@ describe('a write that Xero may have saved', () => {
       'invoices update',
       InvoicesUpdate,
       ['--invoice-id', 'synthetic-invoice', '--reference', 'Synthetic'],
-      'invoices list',
+      'invoices get --invoice-id synthetic-invoice',
     ],
     [
       'payments create',
       PaymentsCreate,
       ['--invoice-id', 'synthetic-invoice', '--account-id', 'synthetic-account', '--amount', '10'],
-      'payments list',
+      'payments list --invoice-id synthetic-invoice',
     ],
     [
       'tracking options create',

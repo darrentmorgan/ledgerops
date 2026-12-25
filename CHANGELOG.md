@@ -11,6 +11,8 @@
 - `invoices batch` exits 0 only when every invoice is confirmed and the closing
   receipt is saved. An unfinished run used to exit 0; it now exits 3 if any invoice
   is or may be saved and 1 if none can be, and says how many were confirmed.
+- `invoices batch` refuses a row that looks like a secret (such as `Basic ...`) before
+  preview. It used to stop part way through the run.
 - A reader that closes the pipe early, such as `schema --json | head -1`, no longer
   makes the CLI exit 13. The command ends with its own exit code.
 - Report commands keep every provider column, including comparative

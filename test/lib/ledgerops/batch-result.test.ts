@@ -251,7 +251,7 @@ describe('batchFailure', () => {
   it('exits 1 when nothing reached Xero and 3 once anything did', () => {
     expect(failureOf([stopped(0, 'plan-a'), notAttempted(1, 'plan-b')])).toEqual({
       exit: 1,
-      message: 'Batch batch-62 is not finished: 0 of 2 invoices were saved in Xero (0 refused, 2 not sent).',
+      message: 'Batch batch-62 is not finished: 0 of 2 invoices were saved in Xero (0 not accepted, 2 not sent).',
     })
     expect(failureOf([accepted(0, 'plan-a'), stopped(1, 'plan-b')])?.exit).toBe(3)
     expect(failureOf([uncertain(0, 'plan-a')])?.exit).toBe(3)
@@ -264,11 +264,11 @@ describe('batchFailure', () => {
     })
     expect(failureOf([refused(0), notAttempted(1, 'plan-b')])).toEqual({
       exit: 1,
-      message: 'Batch batch-62 is not finished: 0 of 2 invoices were saved in Xero (1 refused, 1 not sent).',
+      message: 'Batch batch-62 is not finished: 0 of 2 invoices were saved in Xero (1 not accepted, 1 not sent).',
     })
     const partial = failureOf([accepted(0, 'plan-a'), refused(1)])
     expect(partial?.exit).toBe(3)
-    expect(partial?.message).toContain('0 may be saved but not confirmed, 1 refused, 0 not sent')
+    expect(partial?.message).toContain('0 may be saved but not confirmed, 1 not accepted, 0 not sent')
   })
 })
 
