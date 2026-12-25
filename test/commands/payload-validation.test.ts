@@ -396,7 +396,11 @@ describe('nothing in or beside a file is dropped in silence', () => {
         checked += 1
         const value = flag.type === 'boolean' ? [] : [flag.options?.[0] ?? '1']
         const output = await run(command, ['--json', '--file', file(good), `--${name}`, ...value, '--execute'])
-        expect(output.error?.message).toContain(`--${name}: cannot be used with --file`)
+        // A flag may also declare the conflict itself, and then oclif words the refusal.
+        expect([
+          expect.stringContaining(`--${name}: cannot be used with --file`),
+          expect.stringMatching(new RegExp(`--file=.* cannot also be provided when using --${name}\\b`)),
+        ]).toContainEqual(output.error?.message)
         expect(output.stdout).toBe('')
       }
     }

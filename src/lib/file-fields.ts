@@ -83,9 +83,8 @@ function suggest(written: string, record: Record<string, unknown>, attributes: r
   if (sameLetters) return use(sameLetters)
 
   // `Object.hasOwn`: a field called `constructor` must not find the one every object inherits.
-  const everyday = (Object.hasOwn(EVERYDAY_NAMES, plain) ? EVERYDAY_NAMES[plain]! : []).filter(name =>
-    names.includes(name),
-  )
+  const meanings = Object.hasOwn(EVERYDAY_NAMES, plain) ? EVERYDAY_NAMES[plain] : undefined
+  const everyday = (meanings ?? []).filter(name => names.includes(name))
   if (everyday.length > 0) return use(...everyday)
 
   // `contactId` beside `contact`: the shorthand is only read when the nested object is absent.
