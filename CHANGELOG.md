@@ -24,8 +24,8 @@
   or misspelled names must be corrected.
 - `--file` updates of invoices, quotes, credit notes and bank transactions now
   accept `contactId`, and bank transactions accept `bankAccountId`, as creates
-  already did. Updates used to drop them. An ID given twice is refused: as
-  a shorthand beside its nested object, or in two spellings that disagree.
+  already did. Updates used to drop them. An ID given twice is refused when
+  the two do not agree.
 - Data flags beside `--file`, such as `--reference` or `--date`, are now refused.
   They used to be ignored.
 

@@ -430,6 +430,13 @@ describe('nothing in or beside a file is dropped in silence', () => {
     })
   })
 
+  it('accepts a shorthand that repeats the nested ID, as before', async () => {
+    const good = {type: 'ACCREC', contact, lineItems: [line]}
+    const output = await run(InvoicesCreate, ['--json', '--file', file({...good, contactId: contact.contactID})])
+    expect(output.error).toBeUndefined()
+    expect(JSON.parse(output.stdout).payload).toEqual(good)
+  })
+
   it('refuses an ID given twice instead of choosing one', async () => {
     const beside = await run(InvoicesUpdate, ['--json', '--file', file({invoiceID: 'i', contact, contactId: 'other'})])
     expect(beside.error?.message).toContain('"contact" is already given; keep only one of them.')

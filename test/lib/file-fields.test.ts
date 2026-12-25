@@ -33,9 +33,20 @@ describe('names the SDK would drop from a file payload', () => {
       {lineItems: [{tracking: [{category: 'Region', option: 'East'}]}]},
       '"name" or "trackingCategoryID" (its ID)?',
     ],
+    ['Invoice', {lineItems: [{netAmount: 300}]}, '"unitAmount" (the price of one) or "lineAmount" (the line total)?'],
+    ['Invoice', {lineItems: [{accountNo: '200'}]}, '"accountCode"?'],
+    ['Invoice', {invoiceNo: 'x'}, '"invoiceNumber"?'],
+    ['CreditNote', {creditNoteNo: 'x'}, '"creditNoteNumber"?'],
+    ['Quote', {quoteNo: 'x'}, '"quoteNumber"?'],
+    ['Contact', {contactNo: 'x'}, '"contactNumber"?'],
+    ['Invoice', {lineItems: [{tracking: [{trackingOption: 'East'}]}]}, '"option" or "trackingOptionID" (its ID)?'],
     ['Payment', {creditNoteID: 'x'}, '"creditNote": {"creditNoteID": "..."}?'],
   ])('offers every meaning when a name could be more than one: %s %j', (type, data, answer) => {
     expect(unknownFileFields(data, type)[0]).toContain(`Did you mean ${answer}`)
+  })
+
+  it.each([{lineItems: [{grossAmount: 1}]}, {lineItems: [{lineItemNo: 1}]}])('does not guess for %j', data => {
+    expect(unknownFileFields(data, 'Invoice')[0]).not.toContain('Did you mean')
   })
 
   it('names an unknown field without inventing a suggestion', () => {

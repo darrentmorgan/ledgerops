@@ -12,26 +12,34 @@ interface SdkAttribute {
 
 /** Everyday names people write, mapped to the names the SDK sends. Every one the record has is offered. */
 const EVERYDAY_NAMES: Readonly<Record<string, readonly string[]>> = {
-  account: ['accountCode'],
+  account: ['accountCode', 'accountNumber'],
+  accountno: ['accountCode', 'accountNumber', 'bankAccountNumber'],
   amount: ['unitAmount', 'lineAmount'],
+  contactno: ['contactNumber'],
+  creditnoteno: ['creditNoteNumber'],
   category: ['name', 'trackingCategoryID'],
   currency: ['currencyCode', 'defaultCurrency'],
   email: ['emailAddress'],
   exchangerate: ['currencyRate'],
   fxrate: ['currencyRate'],
+  invoiceno: ['invoiceNumber'],
   lines: ['lineItems', 'journalLines'],
   manualjournallines: ['journalLines'],
   memo: ['narration', 'reference'],
   mobile: ['phones'],
+  netamount: ['unitAmount', 'lineAmount'],
   notes: ['reference', 'description'],
   number: ['invoiceNumber', 'creditNoteNumber', 'quoteNumber', 'phoneNumber'],
   phone: ['phones'],
   postcode: ['postalCode'],
   price: ['unitAmount', 'unitPrice'],
   qty: ['quantity'],
+  quoteno: ['quoteNumber'],
   rate: ['currencyRate'],
   state: ['region'],
   tax: ['taxType', 'taxAmount'],
+  total: ['lineAmount'],
+  trackingoption: ['option', 'trackingOptionID'],
   unitprice: ['unitAmount'],
   zip: ['postalCode'],
 }
@@ -43,6 +51,7 @@ const SHAPES: Readonly<Record<string, string>> = {
   taxAmount: ' (an amount)',
   taxType: ' (a code)',
   trackingCategoryID: ' (its ID)',
+  trackingOptionID: ' (its ID)',
   unitAmount: ' (the price of one)',
 }
 
@@ -80,7 +89,11 @@ function suggest(written: string, record: Record<string, unknown>, attributes: r
   }
 
   const tolerance = Math.max(1, Math.floor(plain.length / 4))
+  // An ID is only a likely typo of another ID: `...No` is closer in letters to `...ID` than to its number.
+  // Nor is one kind of amount a typo of another, since following that advice changes the total.
   const closest = names
+    .filter(name => !/ID$/.test(name) || plain.endsWith('id'))
+    .filter(name => !/amount$/i.test(name) || !plain.endsWith('amount'))
     .map(name => ({name, distance: editDistance(plain, name.toLowerCase())}))
     .filter(candidate => candidate.distance <= tolerance)
     .sort((a, b) => a.distance - b.distance)[0]
