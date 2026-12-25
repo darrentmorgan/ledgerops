@@ -333,6 +333,8 @@ describe('credit-notes command-specific mutation records', () => {
     })
     api.getOrganisations.mockRejectedValue(new Error('synthetic lookup failure'))
     const output = await run(CreditNotesCreate, [
+      '--type',
+      'ACCPAYCREDIT',
       '--contact-id',
       'synthetic-contact-128',
       '--description',
@@ -353,5 +355,41 @@ describe('credit-notes command-specific mutation records', () => {
     expect(targets).toHaveLength(1)
     expect(output.stdout).toContain(`Credit note created: CN-0128 (${CREATE_ID})`)
     expect(output.stdout).not.toContain('View in Xero:')
+  })
+})
+
+describe('credit-notes create type from flags', () => {
+  const lineFlags = [
+    ...['--contact-id', 'synthetic-contact', '--description', 'Synthetic credit', '--quantity', '1'],
+    ...['--unit-amount', '12.8', '--account-code', '429', '--tax-type', 'NONE'],
+  ]
+
+  it.each(['ACCRECCREDIT', 'ACCPAYCREDIT'])('sends exactly the %s type it was given', async type => {
+    const preview = await run(CreditNotesCreate, ['--json', '--type', type, ...lineFlags])
+    expect(JSON.parse(preview.stdout).payload.type).toBe(type)
+
+    api.createCreditNotes.mockResolvedValue({body: {creditNotes: [{creditNoteID: CREATE_ID}]}})
+    const executed = await run(CreditNotesCreate, ['--json', '--type', type, ...lineFlags, '--execute'])
+    expect(executed.error).toBeUndefined()
+    expect(api.createCreditNotes).toHaveBeenCalledExactlyOnceWith(TENANT, {
+      creditNotes: [expect.objectContaining({type})],
+    })
+  })
+
+  it('asks for a type instead of choosing one, before preview or execute', async () => {
+    for (const execute of [[], ['--execute']]) {
+      const output = await run(CreditNotesCreate, ['--json', ...lineFlags, ...execute])
+      expect(output.error?.message).toContain('--type is required')
+      expect(output.error?.message).toContain('ACCRECCREDIT (you credit a customer)')
+      expect(output.error?.message).toContain('ACCPAYCREDIT (a supplier credits you)')
+      expect(output.stdout).toBe('')
+    }
+    expect(api.createCreditNotes).not.toHaveBeenCalled()
+  })
+
+  it('refuses --type beside --file, where the file decides', async () => {
+    const output = await run(CreditNotesCreate, ['--json', '--type', 'ACCRECCREDIT', '--file', createFixture()])
+    expect(output.error?.message).toMatch(/--file.*cannot also be provided when using --type/)
+    expect(api.createCreditNotes).not.toHaveBeenCalled()
   })
 })

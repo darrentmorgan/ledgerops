@@ -13,12 +13,19 @@ export default class CreditNotesCreate extends BaseCommand {
   static override examples = [
     '<%= config.bin %> credit-notes create --file credit-note.json',
     '<%= config.bin %> credit-notes create --file credit-note.json --execute',
+    '<%= config.bin %> credit-notes create --type ACCRECCREDIT --contact-id abc-123 --description "Refund" --quantity 1 --unit-amount 50 --account-code 200 --tax-type OUTPUT2',
   ]
 
   static override flags = {
     ...BaseCommand.baseFlags,
     ...BaseCommand.mutationFlags,
     file: Flags.string({description: 'JSON file with credit note data'}),
+    type: Flags.string({
+      description:
+        'Credit note type, required without --file: ACCRECCREDIT (you credit a customer) or ACCPAYCREDIT (a supplier credits you)',
+      options: ['ACCRECCREDIT', 'ACCPAYCREDIT'],
+      exclusive: ['file'],
+    }),
     'contact-id': Flags.string({description: 'Contact ID'}),
     reference: Flags.string({description: 'Credit note reference'}),
     description: Flags.string({description: 'Line item description'}),
@@ -43,6 +50,7 @@ export default class CreditNotesCreate extends BaseCommand {
       creditNote = ensureContactNested(fileData) as CreditNote
     } else {
       const data = {
+        type: flags.type,
         contactId: flags['contact-id'],
         reference: flags.reference,
         lineItems: [
@@ -70,7 +78,7 @@ export default class CreditNotesCreate extends BaseCommand {
       }))
 
       creditNote = {
-        type: CreditNote.TypeEnum.ACCPAYCREDIT,
+        type: CreditNote.TypeEnum[parsed.data.type],
         contact: {contactID: parsed.data.contactId},
         lineItems,
         reference: parsed.data.reference,

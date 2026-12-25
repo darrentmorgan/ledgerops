@@ -16,6 +16,11 @@
   prepayment or overpayment for payments; a description or `itemCode` on each
   line; and an amount with an account on each non-blank journal line. Other
   SDK fields still pass through unchanged.
+- `credit-notes create` from flags now needs `--type ACCRECCREDIT` (you credit a
+  customer) or `--type ACCPAYCREDIT` (a supplier credits you), and refuses without
+  it. It used to make every credit note a supplier credit without saying so. To keep
+  the old behaviour, add `--type ACCPAYCREDIT`. With `--file`, the type stays in the
+  file.
 
 ## 0.1.0: ledgerops becomes the primary command
 

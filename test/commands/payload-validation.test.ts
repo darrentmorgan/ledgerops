@@ -262,6 +262,7 @@ describe('numeric flag refusal', () => {
           '--contact-id',
           'contact',
           ...(command === InvoicesCreate ? ['--type', 'ACCREC'] : []),
+          ...(command === CreditNotesCreate ? ['--type', 'ACCRECCREDIT'] : []),
           ...(command === BankTransactionsCreate ? ['--type', 'SPEND', '--bank-account-id', 'bank'] : []),
           ...lineFlags.map((value, index) => (lineFlags[index - 1] === flag ? 'Infinity' : value)),
         ],
