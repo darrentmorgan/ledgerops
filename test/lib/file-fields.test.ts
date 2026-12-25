@@ -63,6 +63,18 @@ describe('names the SDK would drop from a file payload', () => {
     expect(unknownFileFields({zzzzzz: 1}, 'Invoice')).toEqual(['  zzzzzz: unknown name, so it would not be sent.'])
   })
 
+  it.each([
+    ['Account', {accountNo: '200'}],
+    ['Payment', {accountNo: '200'}],
+    ['Contact', {addresses: [{addressLine5: 'x'}]}],
+    ['Invoice', {constructor: 'x'}],
+    ['Invoice', JSON.parse('{"__proto__": "x"}')],
+  ])('refuses without guessing, or failing, for a %s with %j', (type, data) => {
+    const lines = unknownFileFields(data, type)
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatch(/: unknown name, so it would not be sent\.$/)
+  })
+
   it('refuses a list or object written as something else, which would be sent empty', () => {
     expect(unknownFileFields({phones: '123'}, 'Contact')).toEqual(['  phones: must be a list'])
     expect(unknownFileFields({contact: 'Synthetic'}, 'Invoice')).toEqual(['  contact: must be an object'])

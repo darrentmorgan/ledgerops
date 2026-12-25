@@ -2,12 +2,9 @@ import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {Command, Flags} from '@oclif/core'
 import type {XeroClient} from 'xero-node'
-import type {z} from 'zod'
 import {getProfileClientId, getDefaultProfile} from './lib/profiles.js'
 import {withRetry, withSingleAttempt} from './lib/xero-client.js'
 import {formatOutput, type OutputFormat} from './lib/formatters.js'
-import {unknownFileFields, type FileRecordType} from './lib/file-fields.js'
-import {formatZodError} from './lib/validators.js'
 import {outputsToStdout} from './lib/file-download.js'
 import {DirectMutationResultFailure} from './lib/ledgerops/direct-result.js'
 import {
@@ -38,6 +35,9 @@ import {
   type StepValues,
 } from './lib/axi/catalog.js'
 import {READ_COMMANDS} from './lib/inventory/scanner.js'
+import {unknownFileFields, type FileRecordType} from './lib/file-fields.js'
+import {formatZodError} from './lib/validators.js'
+import type {z} from 'zod'
 
 type ParsedFlags = FormatFlags & Record<string, unknown>
 

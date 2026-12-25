@@ -13,7 +13,7 @@ interface SdkAttribute {
 /** Everyday names people write, mapped to the names the SDK sends. Every one the record has is offered. */
 const EVERYDAY_NAMES: Readonly<Record<string, readonly string[]>> = {
   account: ['accountCode', 'accountNumber'],
-  accountno: ['accountCode', 'accountNumber', 'bankAccountNumber'],
+  accountno: ['accountCode', 'accountNumber'],
   amount: ['unitAmount', 'lineAmount'],
   contactno: ['contactNumber'],
   creditnoteno: ['creditNoteNumber'],
@@ -82,7 +82,10 @@ function suggest(written: string, record: Record<string, unknown>, attributes: r
   const sameLetters = names.find(name => name.toLowerCase() === plain)
   if (sameLetters) return use(sameLetters)
 
-  const everyday = (EVERYDAY_NAMES[plain] ?? []).filter(name => names.includes(name))
+  // `Object.hasOwn`: a field called `constructor` must not find the one every object inherits.
+  const everyday = (Object.hasOwn(EVERYDAY_NAMES, plain) ? EVERYDAY_NAMES[plain]! : []).filter(name =>
+    names.includes(name),
+  )
   if (everyday.length > 0) return use(...everyday)
 
   // `contactId` beside `contact`: the shorthand is only read when the nested object is absent.
@@ -99,10 +102,13 @@ function suggest(written: string, record: Record<string, unknown>, attributes: r
   // Only a slip of the finger counts: one letter wrong, missing or extra, or letters swapped. Anything
   // looser offers a different field, such as a rate for a value, and that advice can change a total.
   const letters = (word: string) => [...word].sort().join('')
+  // A wrong digit is not a slip: `addressLine5` is not `addressLine1`.
+  const digits = (word: string) => word.replaceAll(/\D/g, '')
   const typo =
     plain.length < 5
       ? undefined
       : names.find(name => {
+          if (digits(plain) !== digits(name)) return false
           const distance = editDistance(plain, name.toLowerCase())
           return distance === 1 || (distance === 2 && letters(plain) === letters(name.toLowerCase()))
         })
