@@ -254,7 +254,9 @@ export abstract class BaseCommand extends Command {
       const pages = listsInPages(this.lookTopicStep(payload))
         ? '. It may list more than one page: check every page'
         : ''
-      this.error(`${caught.message} Do not send it again until you have looked: ${look}${pages}`, {
+      // The unverified message already says not to retry.
+      const lead = caught instanceof UncertainDispatchError ? 'Do not send it again until you have looked:' : 'To look:'
+      this.error(`${caught.message} ${lead} ${look}${pages}`, {
         exit: MAY_BE_SAVED_EXIT,
       })
     }
