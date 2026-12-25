@@ -42,6 +42,17 @@ export function lookStep(topic: string, payload: Payload = {}): string {
 
   const name = topic === 'contacts' ? text(payload.name) : undefined
   if (name) return `contacts list --search ${shellWord(name)}`
+  // A write can archive a category, which the plain list hides.
+  if (topic === 'tracking categories') return 'tracking categories list --include-archived'
   // Only the JSON output of this list shows each category's options.
-  return topic === 'tracking options' ? 'tracking categories list --json' : `${topic} list`
+  if (topic === 'tracking options') return 'tracking categories list --include-archived --json'
+  return `${topic} list`
+}
+
+/** Lists that take `--page`, so the first page alone does not prove a record is missing. */
+const PAGED_LIST = /^(bank-transactions|contacts|credit-notes|invoices|manual-journals|payments|quotes) list\b/
+
+/** Whether a step from `lookStep` may show only the first page of its answer. */
+export function listsInPages(step: string): boolean {
+  return PAGED_LIST.test(step) && !step.includes(' --manual-journal-id ')
 }

@@ -5,7 +5,7 @@ import type {XeroClient} from 'xero-node'
 import {getProfileClientId, getDefaultProfile} from './lib/profiles.js'
 import {withRetry, withSingleAttempt} from './lib/xero-client.js'
 import {formatOutput, type OutputFormat} from './lib/formatters.js'
-import {lookStep} from './lib/look-command.js'
+import {listsInPages, lookStep} from './lib/look-command.js'
 import {outputsToStdout} from './lib/file-download.js'
 import {DirectMutationResultFailure} from './lib/ledgerops/direct-result.js'
 import {
@@ -194,6 +194,7 @@ export abstract class BaseCommand extends Command {
     // Priority 1: Explicit client-id flag
     if (flags['client-id']) {
       this.axiInlineClient = true
+      this.axiProfileName = flags.profile
       return {
         profileName: flags.profile ?? '_inline',
         clientId: flags['client-id'],
@@ -253,7 +254,9 @@ export abstract class BaseCommand extends Command {
     if (caught instanceof UncertainDispatchError) {
       if (flags.json) this.log('null')
       const look = this.lookCommand(payload)
-      const pages = / list( |$)/.test(look) ? '. It may list more than one page: check every page' : ''
+      const pages = listsInPages(this.lookTopicStep(payload))
+        ? '. It may list more than one page: check every page'
+        : ''
       this.error(`${caught.message} Do not send it again until you have looked: ${look}${pages}`, {
         exit: MAY_BE_SAVED_EXIT,
       })
@@ -263,8 +266,11 @@ export abstract class BaseCommand extends Command {
 
   /** The read that shows whether this command's write reached Xero, with the caller's profile. */
   protected lookCommand(payload?: Record<string, unknown>): string {
-    const topic = this.axiCommand.split(' ').slice(0, -1).join(' ')
-    return `${this.axiBin} ${lookStep(topic, payload)}${this.axiProfileArg()}`
+    return `${this.axiBin} ${this.lookTopicStep(payload)}${this.axiProfileArg()}`
+  }
+
+  private lookTopicStep(payload?: Record<string, unknown>): string {
+    return lookStep(this.axiCommand.split(' ').slice(0, -1).join(' '), payload)
   }
 
   protected getOutputFormat(flags: FormatFlags): OutputFormat {
@@ -367,9 +373,10 @@ export abstract class BaseCommand extends Command {
 
   /** ` --profile <name>` for suggested commands, so a next step never falls back to a default. */
   protected axiProfileArg(): string {
-    if (this.axiInlineClient) return ' --client-id <client-id>'
+    // With both flags the profile still picks the sign-in, so a next step must keep it.
     const name = this.axiProfileName ?? profileFromArgv(this.argv)
-    return name ? ` --profile ${shellWord(name)}` : ''
+    const profile = name ? ` --profile ${shellWord(name)}` : ''
+    return this.axiInlineClient ? `${profile} --client-id <client-id>` : profile
   }
 
   /** The command exactly as invoked plus one more flag, for an escape-hatch suggestion. */

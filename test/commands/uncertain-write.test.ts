@@ -166,14 +166,24 @@ describe('a write that Xero may have saved', () => {
       'tracking options create',
       TrackingOptionsCreate,
       ['--category-id', 'synthetic-category', '--name', 'Synthetic'],
-      'tracking categories list --json',
+      'tracking categories list --include-archived --json',
     ],
   ] as const)('covers %s and names a command that can look', async (_label, command, args, look) => {
     reply = drop
     const output = await run(command, ['--json', ...args])
     expect(output.exit).toBe(3)
     expect(output.message).toContain(`ledgerops ${look}`)
+    expect(output.message.includes('check every page')).toBe(look.startsWith('payments list'))
     expect(writes).toHaveLength(1)
+  })
+
+  it('keeps both the profile and the client ID flag in the look command', async () => {
+    reply = drop
+    const args = ['--json', '--file', invoiceFile, '--profile', 'other', '--client-id', 'synthetic-inline-client']
+    const output = await run(InvoicesCreate, args)
+    expect(output.exit).toBe(3)
+    expect(output.message).toContain('--contact-id c --profile other --client-id <client-id>')
+    expect(output.message).not.toContain('synthetic-inline-client')
   })
 })
 
