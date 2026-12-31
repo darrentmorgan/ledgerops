@@ -96,6 +96,9 @@ export const quoteUpdateSchema = z.object({
 })
 
 export const creditNoteCreateSchema = z.object({
+  type: z.enum(['ACCRECCREDIT', 'ACCPAYCREDIT'], {
+    error: '--type is required: ACCRECCREDIT (you credit a customer) or ACCPAYCREDIT (a supplier credits you)',
+  }),
   contactId: z.string().min(1, 'Contact ID is required'),
   lineItems: z.array(lineItemSchema).min(1, 'At least one line item is required'),
   reference: z.string().optional(),
