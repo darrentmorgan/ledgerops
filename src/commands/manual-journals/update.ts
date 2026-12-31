@@ -1,7 +1,7 @@
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
-import {journalFileUpdateSchema, formatZodError} from '../../lib/validators.js'
+import {journalFileUpdateSchema} from '../../lib/validators.js'
 import type {ManualJournal} from 'xero-node'
 
 export default class ManualJournalsUpdate extends BaseCommand {
@@ -26,12 +26,7 @@ export default class ManualJournalsUpdate extends BaseCommand {
     const {flags} = await this.parse(ManualJournalsUpdate)
     const target = this.resolveCredentials(flags)
 
-    const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-
-    const parsed = journalFileUpdateSchema.safeParse(fileData)
-    if (!parsed.success) {
-      this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-    }
+    const fileData = this.readMutationFile(flags, journalFileUpdateSchema, 'ManualJournal')
 
     await this.runGatedMutation(
       flags,
@@ -40,7 +35,7 @@ export default class ManualJournalsUpdate extends BaseCommand {
         resource: 'manual-journals',
         target,
         summary: [
-          `manual journal ${parsed.data.manualJournalID}`,
+          `manual journal ${fileData.manualJournalID}`,
           `changed fields: ${
             Object.keys(fileData)
               .filter(key => key !== 'manualJournalID')

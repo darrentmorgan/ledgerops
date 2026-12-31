@@ -145,6 +145,55 @@ describe('xero live DRAFT transport', () => {
     expect(client.accountingApi.createInvoices).not.toHaveBeenCalled()
   })
 
+  it.each([
+    [400, 'validation'],
+    [401, ''],
+    [429, ''],
+    [0, 'connect ECONNREFUSED 192.0.2.1:443'],
+  ])('reports a %i "%s" as not accepted, because nothing was saved', async (statusCode, body) => {
+    const identity = identityFor('invoices')
+    const createInvoices = vi.fn(async () => {
+      throw JSON.stringify({response: {statusCode, body}, body})
+    })
+    const transport = createXeroLiveDraftTransport(identity, depsFor(fakeDraftClient({createInvoices})))
+    await expect(transport.dispatch(dispatchRequest(identity))).resolves.toEqual({accepted: false})
+    expect(createInvoices).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [0, 'socket hang up'],
+    [408, ''],
+    [503, ''],
+  ])('keeps a %i "%s" as an unknown outcome', async (statusCode, body) => {
+    const identity = identityFor('invoices')
+    const createInvoices = vi.fn(async () => {
+      throw JSON.stringify({response: {statusCode, body}, body})
+    })
+    const transport = createXeroLiveDraftTransport(identity, depsFor(fakeDraftClient({createInvoices})))
+    await expect(transport.dispatch(dispatchRequest(identity))).rejects.toMatchObject({reasonCode: 'DISPATCH_FAILED'})
+  })
+
+  it.each([
+    ['no ID', undefined, {accepted: false}],
+    ['an all-zero ID', '00000000-0000-0000-0000-000000000000', {accepted: false}],
+  ])('reports a 200 that carries validation errors and %s as not accepted', async (_label, invoiceID, expected) => {
+    const identity = identityFor('invoices')
+    const createInvoices = vi.fn(async () => ({
+      body: {invoices: [{invoiceID, status: 'DRAFT', hasErrors: true, validationErrors: [{message: 'synthetic'}]}]},
+    }))
+    const transport = createXeroLiveDraftTransport(identity, depsFor(fakeDraftClient({createInvoices})))
+    await expect(transport.dispatch(dispatchRequest(identity))).resolves.toEqual(expected)
+  })
+
+  it('leaves validation errors beside a real ID to the read-back', async () => {
+    const identity = identityFor('invoices')
+    const createInvoices = vi.fn(async () => ({
+      body: {invoices: [{invoiceID: 'synthetic-invoice', status: 'DRAFT', hasErrors: true}]},
+    }))
+    const transport = createXeroLiveDraftTransport(identity, depsFor(fakeDraftClient({createInvoices})))
+    await expect(transport.dispatch(dispatchRequest(identity))).resolves.toEqual({accepted: true})
+  })
+
   it('never dispatches the same plan digest twice, even after a failed remote call', async () => {
     const identity = identityFor('invoices')
     const failing = fakeDraftClient({

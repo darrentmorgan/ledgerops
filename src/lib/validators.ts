@@ -96,6 +96,9 @@ export const quoteUpdateSchema = z.object({
 })
 
 export const creditNoteCreateSchema = z.object({
+  type: z.enum(['ACCRECCREDIT', 'ACCPAYCREDIT'], {
+    error: '--type is required: ACCRECCREDIT (you credit a customer) or ACCPAYCREDIT (a supplier credits you)',
+  }),
   contactId: z.string().min(1, 'Contact ID is required'),
   lineItems: z.array(lineItemSchema).min(1, 'At least one line item is required'),
   reference: z.string().optional(),
@@ -326,7 +329,7 @@ export const invoiceFileCreateSchema = withContact(
 export const invoiceFileUpdateSchema = filePayload(
   z.object({
     invoiceID: nonempty,
-    contact: contactRelationship.optional(),
+    ...contactFields,
     ...documentDates,
     lineItems: fileUpdateLineItems,
   }),
@@ -342,7 +345,7 @@ export const quoteFileCreateSchema = withContact(
 export const quoteFileUpdateSchema = filePayload(
   z.object({
     quoteID: nonempty,
-    contact: contactRelationship.optional(),
+    ...contactFields,
     ...documentDates,
     lineItems: fileUpdateLineItems,
   }),
@@ -365,8 +368,10 @@ export const bankTransactionFileCreateSchema = withContact(
 export const bankTransactionFileUpdateSchema = filePayload(
   z.object({
     bankTransactionID: nonempty,
-    contact: contactRelationship.optional(),
+    ...contactFields,
     bankAccount: accountRelationship.optional(),
+    bankAccountID: nonempty.optional(),
+    bankAccountId: nonempty.optional(),
     ...documentDates,
     lineItems: fileUpdateLineItems,
   }),
@@ -383,7 +388,7 @@ export const creditNoteFileCreateSchema = withContact(
 export const creditNoteFileUpdateSchema = filePayload(
   z.object({
     creditNoteID: nonempty,
-    contact: contactRelationship.optional(),
+    ...contactFields,
     ...documentDates,
     lineItems: fileUpdateLineItems,
   }),

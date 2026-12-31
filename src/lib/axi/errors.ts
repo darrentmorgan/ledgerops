@@ -1,8 +1,12 @@
 import {EncryptionKeyError} from '../crypto.js'
+import {MAY_BE_SAVED_EXIT} from '../ledgerops/uncertain-dispatch.js'
 import {FormatEnvError, FORMAT_ENV} from './format.js'
 
-/** AXI exit codes: 1 when the intent cannot be satisfied, 2 when the invocation itself is wrong. */
-export type AxiExitCode = 1 | 2
+/**
+ * AXI exit codes: 1 when the intent cannot be satisfied, 2 when the invocation itself is wrong,
+ * 3 when a write was sent and may be saved.
+ */
+export type AxiExitCode = 1 | 2 | 3
 
 export interface AxiError {
   readonly code: string
@@ -106,6 +110,15 @@ export function classifyError(caught: unknown, ctx: ErrorContext): AxiError {
 
   const rules: ReadonlyArray<[RegExp, () => AxiError]> = [
     [
+      /^(MAY BE SAVED|UNCERTAIN):/,
+      () => ({
+        code: 'MAY_BE_SAVED',
+        message,
+        exit: MAY_BE_SAVED_EXIT,
+        help: ['Send the write again only when you are sure Xero does not have it'],
+      }),
+    ],
+    [
       /^No profile configured/,
       () =>
         failure('NO_PROFILE', message, [
@@ -193,7 +206,7 @@ export function classifyError(caught: unknown, ctx: ErrorContext): AxiError {
   }
 }
 
-function editDistance(a: string, b: string): number {
+export function editDistance(a: string, b: string): number {
   let previous = Array.from({length: b.length + 1}, (_, index) => index)
   for (let i = 1; i <= a.length; i++) {
     const current = [i]

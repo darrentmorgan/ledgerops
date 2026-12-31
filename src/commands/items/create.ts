@@ -30,10 +30,7 @@ export default class ItemsCreate extends BaseCommand {
     const target = this.resolveCredentials(flags)
     let item: Item
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = itemFileCreateSchema.safeParse(fileData)
-      if (!parsed.success) this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      item = fileData as unknown as Item
+      item = this.readMutationFile(flags, itemFileCreateSchema, 'Item') as unknown as Item
     } else {
       const parsed = itemCreateSchema.safeParse({
         code: flags.code,
