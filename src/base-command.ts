@@ -5,6 +5,7 @@ import type {XeroClient} from 'xero-node'
 import {getProfileClientId, getDefaultProfile} from './lib/profiles.js'
 import {withRetry, withSingleAttempt} from './lib/xero-client.js'
 import {formatOutput, type OutputFormat} from './lib/formatters.js'
+import {listsInPages, lookStep} from './lib/look-command.js'
 import {outputsToStdout} from './lib/file-download.js'
 import {DirectMutationResultFailure} from './lib/ledgerops/direct-result.js'
 import {
@@ -12,6 +13,12 @@ import {
   type MutationDescriptor,
   type MutationDescriptorSnapshot,
 } from './lib/ledgerops/mutation-gate.js'
+import {
+  classifyDispatchFailure,
+  MAY_BE_SAVED_EXIT,
+  NotSentError,
+  UncertainDispatchError,
+} from './lib/ledgerops/uncertain-dispatch.js'
 import {resolveErrorFormat, resolveOutputFormat, type FormatFlags} from './lib/axi/format.js'
 import {
   hasMorePages,
@@ -176,7 +183,7 @@ export abstract class BaseCommand extends Command {
         )
       }
     } catch (caught) {
-      this.mutationError(caught, flags)
+      this.mutationError(caught, flags, descriptor.payload)
     }
   }
 
@@ -187,6 +194,7 @@ export abstract class BaseCommand extends Command {
     // Priority 1: Explicit client-id flag
     if (flags['client-id']) {
       this.axiInlineClient = true
+      this.axiProfileName = flags.profile
       return {
         profileName: flags.profile ?? '_inline',
         clientId: flags['client-id'],
@@ -216,29 +224,52 @@ export abstract class BaseCommand extends Command {
     credentials: {profileName: string; clientId: string},
     operation: (xero: XeroClient, tenantId: string) => Promise<T>,
   ): Promise<T> {
-    // The transport sanitizes provider errors. Preserve our result classification
-    // across that boundary so JSON failure output can be explicit and parseable.
-    let resultFailure: DirectMutationResultFailure | undefined
+    // The transport sanitizes provider errors, which would lose whether the write may
+    // have been saved. Classify the raw failure here and preserve it across that boundary.
+    let classified: Error | undefined
     try {
       return await withSingleAttempt(credentials.profileName, credentials.clientId, async (xero, tenantId) => {
         try {
           return await operation(xero, tenantId)
         } catch (caught) {
-          if (caught instanceof DirectMutationResultFailure) resultFailure = caught
-          throw caught
+          if (caught instanceof DirectMutationResultFailure) {
+            classified = caught
+            throw caught
+          }
+          const failure = classifyDispatchFailure(caught)
+          if (failure instanceof UncertainDispatchError || failure instanceof NotSentError) classified = failure
+          throw failure
         }
       })
     } catch (caught) {
-      throw resultFailure ?? caught
+      throw classified ?? caught
     }
   }
 
-  protected mutationError(caught: unknown, flags: {json?: boolean}): never {
-    if (caught instanceof DirectMutationResultFailure) {
+  protected mutationError(caught: unknown, flags: {json?: boolean}, payload?: Record<string, unknown>): never {
+    // Sent, but not confirmed: no clear answer came back, or an answer that fails our own checks.
+    if (caught instanceof DirectMutationResultFailure || caught instanceof UncertainDispatchError) {
       if (flags.json) this.log('null')
-      this.error(caught.message, {exit: 1})
+      const look = this.lookCommand(payload)
+      const pages = listsInPages(this.lookTopicStep(payload))
+        ? '. It may list more than one page: check every page'
+        : ''
+      // The unverified message already says not to retry.
+      const lead = caught instanceof UncertainDispatchError ? 'Do not send it again until you have looked:' : 'To look:'
+      this.error(`${caught.message} ${lead} ${look}${pages}`, {
+        exit: MAY_BE_SAVED_EXIT,
+      })
     }
     this.error(caught instanceof Error ? caught.message : String(caught))
+  }
+
+  /** The read that shows whether this command's write reached Xero, with the caller's profile. */
+  protected lookCommand(payload?: Record<string, unknown>): string {
+    return `${this.axiBin} ${this.lookTopicStep(payload)}${this.axiProfileArg()}`
+  }
+
+  private lookTopicStep(payload?: Record<string, unknown>): string {
+    return lookStep(this.axiCommand.split(' ').slice(0, -1).join(' '), payload)
   }
 
   protected getOutputFormat(flags: FormatFlags): OutputFormat {
@@ -341,9 +372,10 @@ export abstract class BaseCommand extends Command {
 
   /** ` --profile <name>` for suggested commands, so a next step never falls back to a default. */
   protected axiProfileArg(): string {
-    if (this.axiInlineClient) return ' --client-id <client-id>'
+    // With both flags the profile still picks the sign-in, so a next step must keep it.
     const name = this.axiProfileName ?? profileFromArgv(this.argv)
-    return name ? ` --profile ${shellWord(name)}` : ''
+    const profile = name ? ` --profile ${shellWord(name)}` : ''
+    return this.axiInlineClient ? `${profile} --client-id <client-id>` : profile
   }
 
   /** The command exactly as invoked plus one more flag, for an escape-hatch suggestion. */
@@ -429,8 +461,8 @@ export abstract class BaseCommand extends Command {
 
   /**
    * AXI error path: when output is TOON, a failure prints one structured document on stdout -
-   * error, code and the command that fixes it - and exits 2 for a wrong invocation or 1 for an
-   * intent that cannot be met. Other formats keep their established stderr behavior, and so does
+   * error, code and the command that fixes it - and exits 2 for a wrong invocation, 1 for an
+   * intent that cannot be met or 3 for a write that may be saved. Other formats keep their established stderr behavior, and so does
    * a download sent to stdout with `--out -`: there stdout is usually redirected into the file,
    * and an error document would become that file's contents.
    */

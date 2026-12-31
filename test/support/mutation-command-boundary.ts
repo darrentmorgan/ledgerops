@@ -113,13 +113,15 @@ export function mutationCommandBoundaryTests(spec: MutationCommandBoundarySpec):
     )
   }
 
-  it('keeps the default exit code when dispatch itself fails', async () => {
-    spec.apiMethod.mockRejectedValue(new Error('synthetic transport failure'))
+  it('says the write may be saved, with its own exit code, when dispatch fails without an answer', async () => {
+    spec.apiMethod.mockRejectedValue(
+      JSON.stringify({response: {statusCode: 0, body: 'socket hang up'}, body: 'socket hang up'}),
+    )
     const output = await spec.run(spec.command, ['--json', ...args(), '--execute'])
     expect(spec.apiMethod).toHaveBeenCalledTimes(1)
-    expect(output.error?.message).not.toMatch(/UNCERTAIN/)
-    expect((output.error as Error & {oclif?: {exit?: number}})?.oclif?.exit).toBe(2)
-    expect(output.stdout).toBe('')
+    expect(output.error?.message).toMatch(/^MAY BE SAVED:/)
+    expect((output.error as Error & {oclif?: {exit?: number}})?.oclif?.exit).toBe(3)
+    expect(output.stdout.trim()).toBe('null')
   })
 
   const invalidResponses = [
@@ -177,16 +179,19 @@ export function mutationCommandBoundaryTests(spec: MutationCommandBoundarySpec):
       const output = await spec.run(spec.command, [...format, ...args(), '--execute'])
       expect(spec.apiMethod).toHaveBeenCalledTimes(1)
       if (spec.optionalLookup) expect(spec.optionalLookup).not.toHaveBeenCalled()
-      expect((output.error as Error & {oclif?: {exit?: number}})?.oclif?.exit).toBe(1)
+      expect((output.error as Error & {oclif?: {exit?: number}})?.oclif?.exit).toBe(3)
       expect(output.stdout).not.toContain(spec.expectedResultLine)
       if (format[0] === '--toon') {
         const doc = decode(output.stdout) as {error?: string; code?: string}
         expect(doc.error).toMatch(/UNCERTAIN.*unverified/i)
         expect(doc.error).toMatch(/do not retry/i)
+        expect(doc.error).toMatch(/To look: \S+ /)
+        expect(doc.code).toBe('MAY_BE_SAVED')
         expect(doc.error).not.toContain('synthetic rejected value')
       } else {
         expect(output.error?.message).toMatch(/UNCERTAIN.*unverified/i)
         expect(output.error?.message).toMatch(/do not retry/i)
+        expect(output.error?.message).toMatch(/To look: \S+ /)
         expect(output.error?.message).not.toContain('synthetic rejected value')
         if (format[0] === '--json') expect(JSON.parse(output.stdout)).toBeNull()
         else expect(output.stdout).toBe('')

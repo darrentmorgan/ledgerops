@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- A write that gets no clear answer from Xero (a dropped connection, a timeout, a
+  5xx or a reply cut short) now says `MAY BE SAVED`, names the command that looks,
+  and exits 3. It used to print only `Xero API error` and exit 2 (1 in TOON output),
+  so a script could send it twice. With `--json`, stdout is `null`. Refusals (4xx)
+  keep their message and exit code, and a connection that never opened says nothing
+  was sent.
+- An answer from Xero that cannot be verified still says `UNCERTAIN`, but now names the
+  command that looks and exits 3 instead of 1, so it no longer shares a code with a refusal.
+- `invoices batch` exits 0 only when every invoice is confirmed and the closing
+  receipt is saved. An unfinished run used to exit 0; it now exits 3 if any invoice
+  is or may be saved and 1 if none can be, and says how many were confirmed.
+- `invoices batch` refuses a row that looks like a secret (such as `Basic ...`) before
+  preview. It used to stop part way through the run.
+- A reader that closes the pipe early, such as `schema --json | head -1`, no longer
+  makes the CLI exit 13. The command ends with its own exit code.
 - Report commands keep every provider column, including comparative
   `--periods` amounts, section and summary rows, and zero values. `--csv` and
   `--toon` write one complete document to stdout with no report title; the
