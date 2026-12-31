@@ -5,11 +5,20 @@ import AgedReceivables from '../../src/commands/reports/aged-receivables.js'
 import BalanceSheet from '../../src/commands/reports/balance-sheet.js'
 import ProfitAndLoss from '../../src/commands/reports/profit-and-loss.js'
 import TrialBalance from '../../src/commands/reports/trial-balance.js'
+import {FormatEnvError} from '../../src/lib/axi/format.js'
 
-const cases = [AgedPayables, AgedReceivables, BalanceSheet, ProfitAndLoss, TrialBalance].map(command => ({
-  command,
-  name: command.name,
-}))
+const agedHeaders = ['Date', 'Reference', 'Due', 'Paid', 'Credited', 'Column 6', 'Column 7']
+const amountHeaders = ['Account', 'Amount', 'Column 3', 'Column 4', 'Column 5', 'Column 6', 'Column 7']
+const cases = [
+  {command: AgedPayables, fallbackHeaders: agedHeaders},
+  {command: AgedReceivables, fallbackHeaders: agedHeaders},
+  {command: BalanceSheet, fallbackHeaders: amountHeaders},
+  {command: ProfitAndLoss, fallbackHeaders: amountHeaders},
+  {
+    command: TrialBalance,
+    fallbackHeaders: ['Account', 'Debit', 'Credit', 'Column 4', 'Column 5', 'Column 6', 'Column 7'],
+  },
+]
 const cells = (...values: unknown[]) => values.map(value => ({value}))
 const columns = ['', 'Current period', 'Prior period', 'Prior period', 'Other', 'Additional', 'Final']
 const report = {
@@ -81,7 +90,7 @@ function parseCsv(document: string): string[][] {
   return records
 }
 
-describe.each(cases)('$name report output', ({command}) => {
+describe.each(cases)('$command.name report output', ({command, fallbackHeaders}) => {
   const basisAndLayout =
     command === BalanceSheet || command === ProfitAndLoss
       ? [{}, {'payments-only': true}, {'standard-layout': true}, {'payments-only': true, 'standard-layout': true}]
@@ -106,7 +115,15 @@ describe.each(cases)('$name report output', ({command}) => {
     instance.error = (message: string) => {
       throw new Error(message)
     }
-    return {instance, output, stdout: () => output.map(line => `${line}\n`).join('')}
+    async function runWithFormat(format: string) {
+      vi.stubEnv('LEDGEROPS_FORMAT', format)
+      try {
+        await instance.run()
+      } finally {
+        vi.unstubAllEnvs()
+      }
+    }
+    return {instance, output, stdout: () => output.map(line => `${line}\n`).join(''), runWithFormat}
   }
 
   it.each(basisAndLayout)('exports every provider column and row as one complete TOON document (%j)', async flags => {
@@ -181,7 +198,7 @@ describe.each(cases)('$name report output', ({command}) => {
     await csv.instance.run()
     await toon.instance.run()
     const parsed = parseCsv(csv.stdout())
-    expect(parsed[0]).toHaveLength(7)
+    expect(parsed[0]).toEqual(fallbackHeaders)
     expect(parsed[1]).toEqual(['Synthetic account', '10', '20', '30', '40', '50', '0'])
     expect(decode(toon.stdout())).toEqual({
       columns: parsed[0],
@@ -197,5 +214,64 @@ describe.each(cases)('$name report output', ({command}) => {
     await toon.instance.run()
     expect(parseCsv(csv.stdout())).toEqual([columns])
     expect(decode(toon.stdout())).toEqual({columns, rows: []})
+  })
+
+  it('keeps unformatted column values when LEDGEROPS_FORMAT selects JSON', async () => {
+    const {runWithFormat, output, stdout} = renderer({})
+    await runWithFormat('json')
+    expect(output).toHaveLength(1)
+    expect(JSON.parse(stdout())).toEqual(
+      rows.map(([column0, column1, column2, column3, column4, column5, column6]) => ({
+        column0,
+        column1,
+        column2,
+        column3,
+        column4,
+        column5,
+        column6,
+      })),
+    )
+  })
+
+  it.each(['json', 'toon', 'invalid'])('keeps --json raw despite LEDGEROPS_FORMAT=%s', async format => {
+    const {runWithFormat, output, stdout} = renderer({json: true})
+    await runWithFormat(format)
+    expect(output).toHaveLength(1)
+    expect(JSON.parse(stdout())).toEqual(report)
+  })
+
+  it('honours --csv and --toon over LEDGEROPS_FORMAT=json', async () => {
+    const csv = renderer({csv: true})
+    await csv.runWithFormat('json')
+    expect(csv.output).toHaveLength(1)
+    expect(parseCsv(csv.stdout())).toEqual([columns, ...rows].map(row => row.map(String)))
+
+    const toon = renderer({toon: true})
+    await toon.runWithFormat('json')
+    expect(toon.output).toHaveLength(1)
+    expect(decode(toon.stdout())).toEqual({columns, rows})
+  })
+
+  it.each([null, undefined])('rejects a missing report (%s) before checking LEDGEROPS_FORMAT', async missing => {
+    const {instance, runWithFormat, output} = renderer({})
+    instance.xeroCall.mockResolvedValue(missing)
+    await expect(runWithFormat('invalid')).rejects.toThrow('No report data returned.')
+    expect(output).toEqual([])
+  })
+
+  it('refuses invalid LEDGEROPS_FORMAT before printing a present report', async () => {
+    const {runWithFormat, output} = renderer({})
+    await expect(runWithFormat('invalid')).rejects.toThrow(FormatEnvError)
+    expect(output).toEqual([])
+  })
+
+  it('separates optional report headings from the table with one blank line', async () => {
+    const named = renderer({})
+    await named.instance.run()
+    expect(named.output).toEqual(['\nSynthetic report', '2026-09-01', '', expect.stringContaining('│')])
+
+    const unnamed = renderer({}, {rows: report.rows})
+    await unnamed.instance.run()
+    expect(unnamed.output).toEqual(['', expect.stringContaining('│')])
   })
 })
