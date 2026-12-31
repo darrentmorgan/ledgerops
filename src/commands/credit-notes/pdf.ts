@@ -1,6 +1,5 @@
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
-import {resolveDownloadTarget, writeDownload, STDOUT_TARGET} from '../../lib/file-download.js'
 
 export default class CreditNotesPdf extends BaseCommand {
   static override description =
@@ -51,21 +50,6 @@ export default class CreditNotesPdf extends BaseCommand {
       return {bytes: pdfBytes, creditNoteNumber: number}
     })
 
-    const defaultFilename = `./CN-${creditNoteNumber ?? creditNoteId}.pdf`
-    const target = resolveDownloadTarget(flags.out, defaultFilename)
-
-    let result: ReturnType<typeof writeDownload>
-    try {
-      result = writeDownload(bytes, target)
-    } catch (caught) {
-      this.error(caught instanceof Error ? caught.message : String(caught))
-    }
-
-    if (target === STDOUT_TARGET) return
-    if (this.getOutputFormat(flags) === 'toon') {
-      this.outputDocument({file: {path: result.path, bytes: result.bytesWritten}})
-    } else {
-      this.log(`Wrote ${result.path} (${result.bytesWritten} bytes)`)
-    }
+    this.outputDownload(bytes, `./CN-${creditNoteNumber ?? creditNoteId}.pdf`, flags)
   }
 }
