@@ -176,6 +176,22 @@ describe('purchase-orders pdf file output', () => {
     expect(readFileSync(target)).toEqual(FIXTURE_PDF_BYTES)
     expect(output.stdout.toString('utf-8')).toContain('custom.pdf')
     expect(output.stdout.toString('utf-8')).toContain(String(FIXTURE_PDF_BYTES.length))
+    expect(output.stdout.toString('utf-8')).toBe(`Wrote ${target} (${FIXTURE_PDF_BYTES.length} bytes)\n`)
+  })
+
+  it('returns a TOON file receipt when LEDGEROPS_FORMAT selects TOON', async () => {
+    vi.stubEnv('LEDGEROPS_FORMAT', 'toon')
+    try {
+      api.getPurchaseOrderAsPdf.mockResolvedValueOnce({response: {}, body: FIXTURE_PDF_BYTES})
+      const target = join(workDir, 'custom.pdf')
+      const output = await runCommand(['--purchase-order-id', SYNTHETIC_PURCHASE_ORDER_ID, '--out', target])
+
+      expect(output.error).toBeUndefined()
+      expect(readFileSync(target)).toEqual(FIXTURE_PDF_BYTES)
+      expect(decode(output.stdout.toString('utf8'))).toEqual({file: {path: target, bytes: FIXTURE_PDF_BYTES.length}})
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('defaults the filename to ./PO-<number>.pdf using the resolved purchase order number', async () => {
@@ -242,5 +258,18 @@ describe('purchase-orders pdf stdout mode', () => {
     expect(output.error).toBeUndefined()
     expect(api.getPurchaseOrder).not.toHaveBeenCalled()
     expect(output.stdout).toEqual(FIXTURE_PDF_BYTES)
+  })
+
+  it('streams only PDF bytes when LEDGEROPS_FORMAT selects TOON', async () => {
+    vi.stubEnv('LEDGEROPS_FORMAT', 'toon')
+    try {
+      api.getPurchaseOrderAsPdf.mockResolvedValueOnce({response: {}, body: FIXTURE_PDF_BYTES})
+      const output = await runCommand(['--purchase-order-id', SYNTHETIC_PURCHASE_ORDER_ID, '--out', '-'])
+
+      expect(output.error).toBeUndefined()
+      expect(output.stdout).toEqual(FIXTURE_PDF_BYTES)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })

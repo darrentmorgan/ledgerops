@@ -2,6 +2,7 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {decode} from '@toon-format/toon'
 import {default as InvoicesPdf} from '../../src/commands/invoices/pdf.js'
 
 /**
@@ -155,6 +156,26 @@ describe('invoices pdf file output', () => {
     expect(readFileSync(target)).toEqual(FIXTURE_PDF_BYTES)
     expect(output.stdout.toString('utf-8')).toContain('custom.pdf')
     expect(output.stdout.toString('utf-8')).toContain(String(FIXTURE_PDF_BYTES.length))
+    expect(output.stdout.toString('utf-8')).toBe(`Wrote ${target} (${FIXTURE_PDF_BYTES.length} bytes)\n`)
+  })
+
+  it.each(['toon', undefined])('returns a TOON file receipt on a pipe with LEDGEROPS_FORMAT=%s', async format => {
+    const tty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY')
+    Object.defineProperty(process.stdout, 'isTTY', {value: false, configurable: true})
+    vi.stubEnv('LEDGEROPS_FORMAT', format)
+    try {
+      api.getInvoiceAsPdf.mockResolvedValueOnce({response: {}, body: FIXTURE_PDF_BYTES})
+      const target = join(workDir, 'custom.pdf')
+      const output = await runCommand(['--invoice-id', SYNTHETIC_INVOICE_ID, '--out', target])
+
+      expect(output.error).toBeUndefined()
+      expect(readFileSync(target)).toEqual(FIXTURE_PDF_BYTES)
+      expect(decode(output.stdout.toString('utf8'))).toEqual({file: {path: target, bytes: FIXTURE_PDF_BYTES.length}})
+    } finally {
+      vi.unstubAllEnvs()
+      if (tty) Object.defineProperty(process.stdout, 'isTTY', tty)
+      else Reflect.deleteProperty(process.stdout, 'isTTY')
+    }
   })
 
   it('defaults the filename to ./INV-<number>.pdf using the resolved invoice number', async () => {
@@ -187,6 +208,7 @@ describe('invoices pdf file output', () => {
     const output = await runCommand(['--invoice-id', SYNTHETIC_INVOICE_ID, '--out', target])
 
     expect(output.error).toBeDefined()
+    expect(output.error).toMatchObject({oclif: {exit: 2}})
     expect(`${output.error?.message ?? ''}${output.stderr}`).toMatch(/directory does not exist/i)
     expect(existsSync(target)).toBe(false)
   })
@@ -217,5 +239,18 @@ describe('invoices pdf stdout mode', () => {
     expect(output.error).toBeUndefined()
     expect(api.getInvoice).not.toHaveBeenCalled()
     expect(output.stdout).toEqual(FIXTURE_PDF_BYTES)
+  })
+
+  it.each(['toon', 'invalid'])('streams only PDF bytes with LEDGEROPS_FORMAT=%s', async format => {
+    vi.stubEnv('LEDGEROPS_FORMAT', format)
+    try {
+      api.getInvoiceAsPdf.mockResolvedValueOnce({response: {}, body: FIXTURE_PDF_BYTES})
+      const output = await runCommand(['--invoice-id', SYNTHETIC_INVOICE_ID, '--out', '-'])
+
+      expect(output.error).toBeUndefined()
+      expect(output.stdout).toEqual(FIXTURE_PDF_BYTES)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })

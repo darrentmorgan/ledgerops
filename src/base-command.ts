@@ -7,7 +7,13 @@ import {withRetry, withSingleAttempt} from './lib/xero-client.js'
 import {formatOutput, type OutputFormat} from './lib/formatters.js'
 import {formatReport, type FinancialReport} from './lib/report-rows.js'
 import {listsInPages, lookStep} from './lib/look-command.js'
-import {outputsToStdout} from './lib/file-download.js'
+import {
+  outputsToStdout,
+  resolveDownloadTarget,
+  STDOUT_TARGET,
+  writeDownload,
+  type DownloadResult,
+} from './lib/file-download.js'
 import {DirectMutationResultFailure} from './lib/ledgerops/direct-result.js'
 import {
   runMutationGate,
@@ -379,6 +385,25 @@ export abstract class BaseCommand extends Command {
       this.log('')
     }
     this.log(formatReport(report, fallbackHeaders, format))
+  }
+
+  protected outputDownload(bytes: Buffer, defaultFilename: string, flags: FormatFlags & {out?: string}): void {
+    const target = resolveDownloadTarget(flags.out, defaultFilename)
+
+    let result: DownloadResult
+    try {
+      result = writeDownload(bytes, target)
+    } catch (caught) {
+      this.error(caught instanceof Error ? caught.message : String(caught))
+    }
+
+    // A PDF stream has no receipt, so even an invalid receipt format must not interrupt it.
+    if (target === STDOUT_TARGET) return
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputDocument({file: {path: result.path, bytes: result.bytesWritten}})
+    } else {
+      this.log(`Wrote ${result.path} (${result.bytesWritten} bytes)`)
+    }
   }
 
   protected get axiCommand(): string {
