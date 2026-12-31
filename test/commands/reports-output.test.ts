@@ -117,6 +117,17 @@ describe.each(cases)('$name report output', ({command}) => {
     expect(instance.xeroCall).toHaveBeenCalledTimes(1)
   })
 
+  it('retains all report columns as documented in README when LEDGEROPS_FORMAT selects TOON', async () => {
+    vi.stubEnv('LEDGEROPS_FORMAT', 'toon')
+    try {
+      const {instance, stdout} = renderer({})
+      await instance.run()
+      expect(decode(stdout())).toEqual({columns, rows})
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it.each(basisAndLayout)('exports every provider column and row as one complete CSV document (%j)', async flags => {
     const {instance, output, stdout} = renderer({csv: true, periods: 2, ...flags})
     await instance.run()
