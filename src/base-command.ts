@@ -5,8 +5,15 @@ import type {XeroClient} from 'xero-node'
 import {getProfileClientId, getDefaultProfile} from './lib/profiles.js'
 import {withRetry, withSingleAttempt} from './lib/xero-client.js'
 import {formatOutput, type OutputFormat} from './lib/formatters.js'
+import {formatReport, type FinancialReport} from './lib/report-rows.js'
 import {listsInPages, lookStep} from './lib/look-command.js'
-import {outputsToStdout} from './lib/file-download.js'
+import {
+  outputsToStdout,
+  resolveDownloadTarget,
+  STDOUT_TARGET,
+  writeDownload,
+  type DownloadResult,
+} from './lib/file-download.js'
 import {DirectMutationResultFailure} from './lib/ledgerops/direct-result.js'
 import {
   runMutationGate,
@@ -359,6 +366,44 @@ export abstract class BaseCommand extends Command {
   /** Any document in TOON with optional next steps, for commands whose answer is not a list or record. */
   protected outputDocument(doc: Record<string, unknown>, help: readonly string[] = []): void {
     this.log(renderDocument(doc, help))
+  }
+
+  /** --json preserves the raw provider report; LEDGEROPS_FORMAT=json returns flattened column rows. */
+  protected outputReport(result: unknown, fallbackHeaders: string[], flags: FormatFlags): void {
+    if (!result) this.error('No report data returned.')
+
+    if (flags.json) {
+      this.log(JSON.stringify(result, null, 2))
+      return
+    }
+
+    const report = result as FinancialReport
+    const format = this.getOutputFormat(flags)
+    if (format === 'table') {
+      if (report.reportName) this.log(`\n${report.reportName}`)
+      if (report.reportDate) this.log(report.reportDate)
+      this.log('')
+    }
+    this.log(formatReport(report, fallbackHeaders, format))
+  }
+
+  protected outputDownload(bytes: Buffer, defaultFilename: string, flags: FormatFlags & {out?: string}): void {
+    const target = resolveDownloadTarget(flags.out, defaultFilename)
+
+    let result: DownloadResult
+    try {
+      result = writeDownload(bytes, target)
+    } catch (caught) {
+      this.error(caught instanceof Error ? caught.message : String(caught))
+    }
+
+    // A PDF stream has no receipt, so even an invalid receipt format must not interrupt it.
+    if (target === STDOUT_TARGET) return
+    if (this.getOutputFormat(flags) === 'toon') {
+      this.outputDocument({file: {path: result.path, bytes: result.bytesWritten}})
+    } else {
+      this.log(`Wrote ${result.path} (${result.bytesWritten} bytes)`)
+    }
   }
 
   protected get axiCommand(): string {

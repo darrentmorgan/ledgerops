@@ -1,6 +1,5 @@
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
-import {formatReport, type FinancialReport} from '../../lib/report-rows.js'
 
 export default class ReportsProfitAndLoss extends BaseCommand {
   static override description = 'Generate a profit and loss report from Xero'
@@ -41,20 +40,6 @@ export default class ReportsProfitAndLoss extends BaseCommand {
       return response.body.reports?.[0]
     })
 
-    if (!result) this.error('No report data returned.')
-
-    if (flags.json) {
-      this.log(JSON.stringify(result, null, 2))
-      return
-    }
-
-    const report = result as FinancialReport
-    const format = this.getOutputFormat(flags)
-    if (format === 'table') {
-      if (report.reportName) this.log(`\n${report.reportName}`)
-      if (report.reportDate) this.log(report.reportDate)
-      this.log('')
-    }
-    this.log(formatReport(report, ['Account', 'Amount'], format))
+    this.outputReport(result, ['Account', 'Amount'], flags)
   }
 }
