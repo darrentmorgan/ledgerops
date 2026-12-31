@@ -28,10 +28,7 @@ export default class ContactsCreate extends BaseCommand {
     const target = this.resolveCredentials(flags)
     let contact: Contact
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file)
-      const parsed = contactFileCreateSchema.safeParse(fileData)
-      if (!parsed.success) this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      contact = parsed.data as Contact
+      contact = this.readMutationFile(flags, contactFileCreateSchema, 'Contact') as Contact
     } else {
       const parsed = contactCreateSchema.safeParse({name: flags.name, email: flags.email, phone: flags.phone})
       if (!parsed.success) this.error(`Validation errors:\n${formatZodError(parsed.error)}`)

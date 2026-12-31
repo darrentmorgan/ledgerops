@@ -174,6 +174,11 @@ Replace synthetic inputs only after checking the real target, IDs and authority.
 Account and tax codes (such as `200` above) are organisation-specific. Look up
 your own with `ledgerops accounts list` and `ledgerops tax-rates list`.
 
+With a JSON `--file`, use the field names the Xero SDK uses, such as `currencyCode`,
+`currencyRate`, `taxType` and `emailAddress`. A name that would not reach Xero is
+refused, with a suggestion when one is close, and so is any data flag beside the
+file. `invoices batch` reads a CSV and still needs its own flags.
+
 For an authorised real write, add `--execute` to the reviewed command. A direct
 mutation dispatches once without retrying it. A batch dispatches once per member;
 fresh tenant provenance is checked before opening the receipt sink. Preflight

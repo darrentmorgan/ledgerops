@@ -34,13 +34,12 @@ export default class CreditNotesCreate extends BaseCommand {
     let creditNote: CreditNote
 
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = creditNoteFileCreateSchema.safeParse(fileData)
-      if (!parsed.success) {
-        this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      }
-
-      creditNote = ensureContactNested(fileData) as CreditNote
+      creditNote = this.readMutationFile(
+        flags,
+        creditNoteFileCreateSchema,
+        'CreditNote',
+        ensureContactNested,
+      ) as CreditNote
     } else {
       const data = {
         contactId: flags['contact-id'],

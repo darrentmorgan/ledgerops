@@ -2,6 +2,7 @@ import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {invoiceUpdateSchema, invoiceFileUpdateSchema, formatZodError} from '../../lib/validators.js'
+import {ensureContactNested} from '../../lib/file-data.js'
 import type {Invoice, LineItem} from 'xero-node'
 
 export default class InvoicesUpdate extends BaseCommand {
@@ -32,13 +33,7 @@ export default class InvoicesUpdate extends BaseCommand {
     let invoice: Invoice
 
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = invoiceFileUpdateSchema.safeParse(fileData)
-      if (!parsed.success) {
-        this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      }
-
-      invoice = fileData as Invoice
+      invoice = this.readMutationFile(flags, invoiceFileUpdateSchema, 'Invoice', ensureContactNested) as Invoice
     } else {
       const data = {
         invoiceId: flags['invoice-id'],

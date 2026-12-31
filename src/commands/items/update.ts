@@ -31,10 +31,7 @@ export default class ItemsUpdate extends BaseCommand {
     const target = this.resolveCredentials(flags)
     let item: Item
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = itemFileUpdateSchema.safeParse(fileData)
-      if (!parsed.success) this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      item = fileData as unknown as Item
+      item = this.readMutationFile(flags, itemFileUpdateSchema, 'Item') as unknown as Item
     } else {
       const parsed = itemUpdateSchema.safeParse({
         itemId: flags['item-id'],

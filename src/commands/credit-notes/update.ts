@@ -2,6 +2,7 @@ import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {creditNoteUpdateSchema, creditNoteFileUpdateSchema, formatZodError} from '../../lib/validators.js'
+import {ensureContactNested} from '../../lib/file-data.js'
 import type {CreditNote, LineItem} from 'xero-node'
 
 export default class CreditNotesUpdate extends BaseCommand {
@@ -28,13 +29,12 @@ export default class CreditNotesUpdate extends BaseCommand {
     let creditNote: CreditNote
 
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = creditNoteFileUpdateSchema.safeParse(fileData)
-      if (!parsed.success) {
-        this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      }
-
-      creditNote = fileData as CreditNote
+      creditNote = this.readMutationFile(
+        flags,
+        creditNoteFileUpdateSchema,
+        'CreditNote',
+        ensureContactNested,
+      ) as CreditNote
     } else {
       const data = {
         creditNoteId: flags['credit-note-id'],

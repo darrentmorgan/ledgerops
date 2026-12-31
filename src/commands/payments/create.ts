@@ -54,13 +54,9 @@ export default class PaymentsCreate extends BaseCommand {
     let summary: string[]
 
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = paymentFileCreateSchema.safeParse(fileData)
-      if (!parsed.success) {
-        this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      }
-
-      payment = ensureAccountNested(ensureInvoiceNested(fileData)) as Payment
+      payment = this.readMutationFile(flags, paymentFileCreateSchema, 'Payment', data =>
+        ensureAccountNested(ensureInvoiceNested(data)),
+      ) as Payment
       summary = this.paymentSummary(payment.amount, payment.date, payment.reference)
     } else {
       const data = {

@@ -2,6 +2,7 @@ import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {quoteUpdateSchema, quoteFileUpdateSchema, formatZodError} from '../../lib/validators.js'
+import {ensureContactNested} from '../../lib/file-data.js'
 import type {Quote, LineItem} from 'xero-node'
 
 export default class QuotesUpdate extends BaseCommand {
@@ -29,13 +30,7 @@ export default class QuotesUpdate extends BaseCommand {
     const target = this.resolveCredentials(flags)
     let quote: Quote
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = quoteFileUpdateSchema.safeParse(fileData)
-      if (!parsed.success) {
-        this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      }
-
-      quote = fileData as Quote
+      quote = this.readMutationFile(flags, quoteFileUpdateSchema, 'Quote', ensureContactNested) as Quote
     } else {
       const data = {
         quoteId: flags['quote-id'],
