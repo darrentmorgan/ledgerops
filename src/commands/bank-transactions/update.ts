@@ -2,6 +2,7 @@ import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {bankTransactionUpdateSchema, bankTransactionFileUpdateSchema, formatZodError} from '../../lib/validators.js'
+import {ensureBankAccountNested, ensureContactNested} from '../../lib/file-data.js'
 import {BankTransaction} from 'xero-node'
 
 export default class BankTransactionsUpdate extends BaseCommand {
@@ -30,10 +31,9 @@ export default class BankTransactionsUpdate extends BaseCommand {
     let bankTransaction: BankTransaction
 
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = bankTransactionFileUpdateSchema.safeParse(fileData)
-      if (!parsed.success) this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      bankTransaction = fileData as unknown as BankTransaction
+      bankTransaction = this.readMutationFile(flags, bankTransactionFileUpdateSchema, 'BankTransaction', data =>
+        ensureBankAccountNested(ensureContactNested(data)),
+      ) as unknown as BankTransaction
     } else {
       const data = {
         bankTransactionId: flags['bank-transaction-id'],

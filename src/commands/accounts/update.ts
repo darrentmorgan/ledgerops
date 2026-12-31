@@ -33,9 +33,7 @@ export default class AccountsUpdate extends BaseCommand {
     let account: Record<string, unknown>
 
     if (flags.file) {
-      const parsed = accountFileUpdateSchema.safeParse(this.readJsonFile(flags.file))
-      if (!parsed.success) this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      account = parsed.data
+      account = this.readMutationFile(flags, accountFileUpdateSchema, 'Account')
     } else {
       const parsed = accountUpdateSchema.safeParse({
         accountId: flags['account-id'],

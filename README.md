@@ -174,6 +174,11 @@ Replace synthetic inputs only after checking the real target, IDs and authority.
 Account and tax codes (such as `200` above) are organisation-specific. Look up
 your own with `ledgerops accounts list` and `ledgerops tax-rates list`.
 
+With a JSON `--file`, use the field names the Xero SDK uses, such as `currencyCode`,
+`currencyRate`, `taxType` and `emailAddress`. A name that would not reach Xero is
+refused, with a suggestion when one is close, and so is any data flag beside the
+file. `invoices batch` reads a CSV and still needs its own flags.
+
 For an authorised real write, add `--execute` to the reviewed command. A direct
 mutation dispatches once without retrying it. A batch dispatches once per member;
 fresh tenant provenance is checked before opening the receipt sink. Preflight
@@ -184,7 +189,11 @@ Human-readable execution prompts only when stdin and stdout are both terminals.
 JSON and non-TTY execution do not prompt; `--execute` remains required. Prompts go
 to stderr so JSON stays alone on stdout. Direct JSON execution returns the written
 resource, not the preview envelope; an unverified result prints `null`, reports
-UNCERTAIN on stderr and exits 1. Batch and target commands have separate
+UNCERTAIN on stderr with the command that looks, and exits 3. If no clear answer comes back (a dropped
+connection, a timeout or a server error), the write may be saved: the command
+prints `MAY BE SAVED` with the command that looks, and exits 3. A batch that does
+not finish exits 3 if any invoice is or may be saved and 1 if none can be. Never send again
+after exit 3 until you have looked. Batch and target commands have separate
 result/receipt envelopes. Check exit status and outcome, not just valid JSON.
 
 See [the safety model](docs/safety-model.md) and [automation](docs/automation.md).

@@ -30,9 +30,7 @@ export default class ContactsUpdate extends BaseCommand {
     const target = this.resolveCredentials(flags)
     let contact: Contact
     if (flags.file) {
-      const parsed = contactFileUpdateSchema.safeParse(this.readJsonFile(flags.file))
-      if (!parsed.success) this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      contact = parsed.data as Contact
+      contact = this.readMutationFile(flags, contactFileUpdateSchema, 'Contact') as Contact
     } else {
       const parsed = contactUpdateSchema.safeParse({
         contactId: flags['contact-id'],

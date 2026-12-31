@@ -34,13 +34,7 @@ export default class QuotesCreate extends BaseCommand {
     const target = this.resolveCredentials(flags)
     let quote: Quote
     if (flags.file) {
-      const fileData = this.readJsonFile(flags.file) as Record<string, unknown>
-      const parsed = quoteFileCreateSchema.safeParse(fileData)
-      if (!parsed.success) {
-        this.error(`Validation errors:\n${formatZodError(parsed.error)}`)
-      }
-
-      quote = ensureContactNested(fileData) as Quote
+      quote = this.readMutationFile(flags, quoteFileCreateSchema, 'Quote', ensureContactNested) as Quote
     } else {
       const data = {
         contactId: flags['contact-id'],
