@@ -230,7 +230,10 @@ export function createXeroLiveDraftTransport(
         if (isNotFound(error)) return {status: 'missing'}
         throw new XeroLiveDraftFailure('READBACK_FAILED')
       }
-      return {status: 'found', records: [extractSingleRecord(response, spec)]}
+      const record = extractSingleRecord(response, spec)
+      // The answer has to be about the draft this plan made, not another one like it.
+      if (record[spec.idField] !== id) throw new XeroLiveDraftFailure('RESPONSE_INVALID')
+      return {status: 'found', records: [record]}
     },
   }
 }

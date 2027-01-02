@@ -70,8 +70,9 @@ export interface ReadBackExpectation {
   readonly maxMatches: 1
   /**
    * Explicit projection narrowing the equality digest to the named top-level
-   * fields. Absent means the whole record participates (the v1 behavior);
-   * present it is sorted, unique, and covered by the expectation digest.
+   * fields. Absent (when `match` is also absent) means the whole record
+   * participates (the v1 behavior); present it is sorted, unique, and covered
+   * by the expectation digest.
    *
    * No minimum size is imposed (issue #71): a one-field projection is valid,
    * and the VERIFIED it can produce is scoped to exactly these fields plus the
@@ -79,6 +80,11 @@ export interface ReadBackExpectation {
    * should read this list too — it is the full extent of what was compared.
    */
   readonly projection?: readonly string[]
+  /**
+   * `sent-fields`: the record must hold every value of the plan's payload, at every depth, and may hold more. Then
+   * `expectedDigest` is the payload's digest. Absent means equality, and it is never combined with a projection.
+   */
+  readonly match?: 'sent-fields'
   /** Signed expected values for the authority keys present in the expected record. */
   readonly authority?: readonly ReadBackAuthorityRequirement[]
   readonly expectationDigest: Digest
@@ -349,9 +355,10 @@ export type ReadBackTransportResult =
  * What `classifyReadBack` concluded. `verified` is the narrow claim (issue
  * #71): **the declared projection matched, and no authority key moved.** It is
  * not a statement that the live record equals the planned payload. When the
- * expectation carries no projection the two coincide — the whole record is
- * compared — but under a projection, `verified` says nothing about any field
- * outside it. There is deliberately no minimum-projection floor; the caller
+ * expectation carries neither a projection nor a `match` the two coincide —
+ * the whole record is compared. Under a projection, `verified` says nothing
+ * about any field outside it, and under `match: 'sent-fields'` it says nothing
+ * about a field that was not sent, except that no authority key was added. There is deliberately no minimum-projection floor; the caller
  * that declares the projection owns how much the resulting `verified` is
  * worth. See `createReadBackExpectation` and ADR-0011's issue-#71 amendment.
  */

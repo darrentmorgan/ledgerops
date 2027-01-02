@@ -31,6 +31,7 @@ export interface MutationPlanInput {
     target?: TargetIdentity | TargetIdentityInput | TargetBinding
     expected: unknown
     projection?: readonly string[]
+    match?: 'sent-fields'
   }
   objectCount?: number
   maxObjects?: number
@@ -63,7 +64,9 @@ function scopesNormalized(plan: MutationPlan): boolean {
 function readBackMatchesPlan(plan: MutationPlan): boolean {
   return (
     plan.readBackExpectation.resource === plan.resource &&
-    sameBinding(plan.readBackExpectation.targetBinding, plan.targetBinding)
+    sameBinding(plan.readBackExpectation.targetBinding, plan.targetBinding) &&
+    // What was sent can only be looked for in the answer if it is what the expectation was sealed over.
+    (plan.readBackExpectation.match === undefined || plan.readBackExpectation.expectedDigest === plan.payloadDigest)
   )
 }
 
@@ -140,6 +143,7 @@ export function createMutationPlan(input: MutationPlanInput): MutationPlan {
           target: input.readBack.target ?? input.target,
           expected: input.readBack.expected,
           ...(input.readBack.projection === undefined ? {} : {projection: input.readBack.projection}),
+          ...(input.readBack.match === undefined ? {} : {match: input.readBack.match}),
         })
       : undefined)
   if (!readBackExpectation || !verifyReadBackExpectation(readBackExpectation)) {
