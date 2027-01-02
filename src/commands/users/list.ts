@@ -31,7 +31,7 @@ export default class UsersList extends BaseCommand {
 
     const users = result as unknown as Record<string, unknown>[]
 
-    if (flags.json) {
+    if (this.getOutputFormat(flags) === 'json') {
       this.log(JSON.stringify(users, null, 2))
       return
     }

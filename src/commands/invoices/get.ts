@@ -69,7 +69,8 @@ export default class InvoicesGet extends BaseCommand {
       this.error('Resource not found.')
     }
 
-    if (this.getOutputFormat(flags) === 'toon') {
+    const format = this.getOutputFormat(flags)
+    if (format === 'toon') {
       this.outputRecord(
         invoice as unknown as Record<string, unknown>,
         [{key: 'invoiceNumber', header: 'Number'}, ...this.invoiceColumns.filter(column => column.key !== 'lineItems')],
@@ -79,7 +80,7 @@ export default class InvoicesGet extends BaseCommand {
           nested: [{key: 'lineItems', columns: this.lineItemColumns}],
         },
       )
-    } else if (flags.json || flags.csv) {
+    } else if (format === 'json' || format === 'csv') {
       this.log(JSON.stringify(invoice, null, 2))
     } else {
       this.outputFormatted([invoice as unknown as Record<string, unknown>], this.invoiceColumns, flags)

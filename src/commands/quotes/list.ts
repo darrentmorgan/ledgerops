@@ -63,12 +63,13 @@ export default class QuotesList extends BaseCommand {
 
     const quotes = result as unknown as Record<string, unknown>[]
 
-    if (this.getOutputFormat(flags) === 'toon') {
+    const format = this.getOutputFormat(flags)
+    if (format === 'toon') {
       this.outputFormatted(quotes, this.quoteColumns, flags, {
         nested: hasQuoteNumber ? {key: 'lineItems', columns: this.lineItemColumns} : undefined,
       })
-    } else if (hasQuoteNumber && !flags.json) {
-      if (flags.csv) {
+    } else if (hasQuoteNumber && format !== 'json') {
+      if (format === 'csv') {
         const mergedColumns = [...this.quoteColumns, ...this.lineItemColumns]
         const flatRows: Record<string, unknown>[] = []
         for (const quote of quotes) {
