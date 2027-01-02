@@ -23,6 +23,7 @@ export default class ReportsBalanceSheet extends BaseCommand {
 
   async run(): Promise<void> {
     const {flags} = await this.parse(ReportsBalanceSheet)
+    this.checkDates(flags, 'date')
 
     const result = await this.xeroCall(flags, async (xero, tenantId) => {
       const response = await xero.accountingApi.getReportBalanceSheet(
