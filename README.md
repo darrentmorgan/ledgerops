@@ -177,7 +177,12 @@ your own with `ledgerops accounts list` and `ledgerops tax-rates list`.
 With a JSON `--file`, use the field names the Xero SDK uses, such as `currencyCode`,
 `currencyRate`, `taxType` and `emailAddress`. A name that would not reach Xero is
 refused, with a suggestion when one is close, and so is any data flag beside the
-file. `invoices batch` reads a CSV and still needs its own flags.
+file. A number too large to represent, such as `1e999`, and a name written twice in
+the same object are refused before validation. `invoices batch` reads a CSV and still
+needs its own flags.
+
+Report date flags, and `manual-journals list --modified-after`, must be a real day
+written `YYYY-MM-DD`. An impossible or malformed date is refused before any Xero call.
 
 For an authorised real write, add `--execute` to the reviewed command. A direct
 mutation dispatches once without retrying it. A batch dispatches once per member;
