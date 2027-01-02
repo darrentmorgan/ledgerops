@@ -262,11 +262,11 @@ describe('xero live DRAFT transport', () => {
       TENANT,
       {invoices: [DRAFT_INVOICE]},
       false,
-      undefined,
+      4,
       'a'.repeat(64),
     )
     const result = await transport.readBack({targetBinding: binding, planDigest: 'a'.repeat(64)})
-    expect(client.accountingApi.getInvoice).toHaveBeenCalledExactlyOnceWith(TENANT, INVOICE_ID)
+    expect(client.accountingApi.getInvoice).toHaveBeenCalledExactlyOnceWith(TENANT, INVOICE_ID, 4)
     expect(result).toEqual({
       status: 'found',
       records: [{...DRAFT_INVOICE, invoiceID: INVOICE_ID}],

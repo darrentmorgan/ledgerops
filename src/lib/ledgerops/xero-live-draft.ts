@@ -1,4 +1,5 @@
 import {XeroClient} from 'xero-node'
+import {UNIT_PRICE_DECIMALS} from '../formatters.js'
 import {containsSecretShapedData, containsTenantIdentifier} from './data-hygiene.js'
 import {hasProviderFailure} from './direct-result.js'
 import {createTargetBinding, sameBinding} from './identity.js'
@@ -62,7 +63,7 @@ export interface XeroLiveDraftClient {
       unitdp?: number,
       idempotencyKey?: string,
     ): Promise<unknown>
-    getInvoice(tenantId: string, invoiceID: string): Promise<unknown>
+    getInvoice(tenantId: string, invoiceID: string, unitdp?: number): Promise<unknown>
     createManualJournals(
       tenantId: string,
       manualJournals: {manualJournals: unknown[]},
@@ -102,8 +103,8 @@ const DRAFT_RESOURCES: Readonly<Record<string, DraftResourceSpec>> = {
     collection: 'invoices',
     idField: 'invoiceID',
     create: async (client, tenantId, payload, idempotencyKey) =>
-      client.accountingApi.createInvoices(tenantId, {invoices: [payload]}, false, undefined, idempotencyKey),
-    fetch: async (client, tenantId, id) => client.accountingApi.getInvoice(tenantId, id),
+      client.accountingApi.createInvoices(tenantId, {invoices: [payload]}, false, UNIT_PRICE_DECIMALS, idempotencyKey),
+    fetch: async (client, tenantId, id) => client.accountingApi.getInvoice(tenantId, id, UNIT_PRICE_DECIMALS),
   },
   'manual-journals': {
     collection: 'manualJournals',
