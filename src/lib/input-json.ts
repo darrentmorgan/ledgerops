@@ -36,7 +36,8 @@ export function repeatedNames(text: string): string[] {
   const open: {path: string; at: string; names?: Set<string>}[] = []
   const join = (path: string, at: string) => (path === '' ? at : `${path}.${at}`)
   let previous = ''
-  for (const [token] of text.matchAll(/"(?:[^"\\]+|\\.)*"|[{}[\],]/g)) {
+  // One character per repeat. A plus here makes a long unclosed quote scan exponentially.
+  for (const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\],]/g)) {
     const inside = open.at(-1)
     if (token === '{' || token === '[') {
       open.push({
