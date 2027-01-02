@@ -136,7 +136,7 @@ describe('a write that Xero may have saved', () => {
     expect(output.message).toContain('ledgerops invoices list --contact-id c --profile synthetic-profile')
     expect(output.exit).toBe(3)
     expect(output.stdout).toBe('null')
-    expect(writes).toEqual(['PUT /Invoices'])
+    expect(writes).toEqual(['PUT /Invoices?unitdp=4'])
   })
 
   it.each([
@@ -150,7 +150,7 @@ describe('a write that Xero may have saved', () => {
     expect(output.message).toContain('ledgerops invoices list --contact-id c --profile synthetic-profile')
     expect(output.exit).toBe(3)
     expect(output.stdout).toBe('null')
-    expect(writes).toEqual(['PUT /Invoices'])
+    expect(writes).toEqual(['PUT /Invoices?unitdp=4'])
   })
 
   it('gives the same answer as one TOON document', async () => {

@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {formatOutput, formatStatus, formatCurrency, formatDate} from '../../src/lib/formatters.js'
+import {formatOutput, formatStatus, formatCurrency, formatDate, formatPrice} from '../../src/lib/formatters.js'
 
 describe('formatOutput', () => {
   const data = [
@@ -68,6 +68,28 @@ describe('formatOutput', () => {
     expect(result).toContain('"Acme, Inc."')
   })
 
+  it('gives CSV plain YYYY-MM-DD dates and raw amounts, and formats object/array cells as the table does', () => {
+    const row = {
+      date: new Date('2025-12-31'),
+      xero: '/Date(1767139200000+0000)/',
+      negOffset: '/Date(1735689600000-0500)/',
+      preEpoch: '/Date(-86400000+0000)/',
+      isoMidnight: '2025-06-15T00:00:00Z',
+      note: 'due 2025-12-31',
+      total: 15_000_000,
+      lines: [{}, {}],
+    }
+    const count = {key: 'lines', header: 'Lines', format: (value: unknown) => String((value as unknown[]).length)}
+    const cols = [
+      ...['date', 'xero', 'negOffset', 'preEpoch', 'isoMidnight', 'note'].map(key => ({key, header: key})),
+      {key: 'total', header: 'total', format: formatCurrency},
+      count,
+    ]
+    expect(formatOutput([row], cols, 'csv').split('\n')[1]).toBe(
+      '2025-12-31,2025-12-31,2025-01-01,1969-12-31,2025-06-15,due 2025-12-31,15000000,2',
+    )
+  })
+
   it('outputs table format', () => {
     const result = formatOutput(data, columns, 'table')
     expect(result).toContain('Alice')
@@ -87,10 +109,25 @@ describe('formatOutput', () => {
   })
 })
 
+describe('formatPrice', () => {
+  it('shows up to four decimals for unit prices, and blank for null/undefined/empty', () => {
+    expect([0.1234, 0.125, 150, 1234.5, null, undefined, ''].map(price => formatPrice(price))).toEqual([
+      '0.1234',
+      '0.125',
+      '150.00',
+      '1,234.50',
+      '',
+      '',
+      '',
+    ])
+  })
+})
+
 describe('formatCurrency', () => {
   it('formats numbers to 2 decimal places', () => {
     expect(formatCurrency(1234.5)).toBe('1,234.50')
     expect(formatCurrency(0)).toBe('0.00')
+    expect(formatCurrency('0')).toBe('0.00')
     expect(formatCurrency(99.99)).toBe('99.99')
   })
 
@@ -98,9 +135,11 @@ describe('formatCurrency', () => {
     expect(formatCurrency('1234.5')).toBe('1,234.50')
   })
 
-  it('returns empty string for null/undefined', () => {
+  it('returns empty string for null/undefined/blank', () => {
     expect(formatCurrency(null)).toBe('')
     expect(formatCurrency(undefined)).toBe('')
+    expect(formatCurrency('')).toBe('')
+    expect(formatCurrency('   ')).toBe('')
   })
 
   it('returns original value for NaN', () => {
@@ -117,6 +156,19 @@ describe('formatDate', () => {
   it('formats Xero /Date()/ format', () => {
     // Jan 1, 2025 00:00:00 UTC = 1735689600000
     expect(formatDate('/Date(1735689600000+0000)/')).toBe('2025-01-01')
+    expect(formatDate('/Date(1735689600000-0500)/')).toBe('2025-01-01')
+    expect(formatDate('/Date(1735689600000)/')).toBe('2025-01-01')
+    expect(formatDate('/Date(-86400000)/')).toBe('1969-12-31')
+    expect(formatDate('/Date(-86400000+0000)/')).toBe('1969-12-31')
+    expect(formatDate('/Date(-86400000-0500)/')).toBe('1969-12-31')
+  })
+
+  it('does not rewrite embedded /Date()/ text inside a larger string', () => {
+    expect(formatDate('note /Date(1735689600000+0000)/')).toBe('note /Date(1735689600000+0000)/')
+  })
+
+  it('returns empty string for invalid Date objects instead of throwing', () => {
+    expect(formatDate(new Date('nonsense'))).toBe('')
   })
 
   it('formats Date objects', () => {

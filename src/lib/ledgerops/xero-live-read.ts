@@ -1,4 +1,5 @@
 import {XeroClient} from 'xero-node'
+import {UNIT_PRICE_DECIMALS} from '../formatters.js'
 import {containsTenantIdentifier} from './data-hygiene.js'
 import {createTargetBinding, sameBinding} from './identity.js'
 import {READ_RESOURCES, type ReadTransport, type ReadTransportPage, type ReadTransportRequest} from './read.js'
@@ -80,6 +81,7 @@ export interface XeroLiveReadClient {
       where?: string,
       order?: string,
       page?: number,
+      unitdp?: number,
     ): Promise<unknown>
     getPayments(
       tenantId: string,
@@ -98,6 +100,9 @@ export interface XeroLiveReadClient {
       contactIDs?: string[],
       statuses?: string[],
       page?: number,
+      includeArchived?: boolean,
+      createdByMyApp?: boolean,
+      unitdp?: number,
     ): Promise<unknown>
     getCreditNotes(
       tenantId: string,
@@ -105,6 +110,7 @@ export interface XeroLiveReadClient {
       where?: string,
       order?: string,
       page?: number,
+      unitdp?: number,
     ): Promise<unknown>
     getManualJournals(
       tenantId: string,
@@ -252,6 +258,7 @@ const RESOURCE_FETCHERS: Readonly<Record<string, ResourceFetcher>> = {
       str(query, 'where'),
       str(query, 'order'),
       int(query, 'page'),
+      UNIT_PRICE_DECIMALS,
     ),
     field: 'bankTransactions',
   }),
@@ -276,6 +283,9 @@ const RESOURCE_FETCHERS: Readonly<Record<string, ResourceFetcher>> = {
       undefined,
       undefined,
       int(query, 'page'),
+      undefined,
+      undefined,
+      UNIT_PRICE_DECIMALS,
     ),
     field: 'invoices',
   }),
@@ -286,6 +296,7 @@ const RESOURCE_FETCHERS: Readonly<Record<string, ResourceFetcher>> = {
       str(query, 'where'),
       str(query, 'order'),
       int(query, 'page'),
+      UNIT_PRICE_DECIMALS,
     ),
     field: 'creditNotes',
   }),

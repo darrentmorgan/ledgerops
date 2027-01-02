@@ -4,6 +4,7 @@ import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {bankTransactionCreateSchema, bankTransactionFileCreateSchema, formatZodError} from '../../lib/validators.js'
 import {bankTransactionDeepLink} from '../../lib/deeplinks.js'
 import {ensureContactNested, ensureBankAccountNested} from '../../lib/file-data.js'
+import {UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 import {BankTransaction} from 'xero-node'
 
 export default class BankTransactionsCreate extends BaseCommand {
@@ -82,7 +83,12 @@ export default class BankTransactionsCreate extends BaseCommand {
       },
       async (xero, tenantId, snapshot) => {
         const transaction = snapshot.payload as unknown as BankTransaction
-        const response = await xero.accountingApi.createBankTransactions(tenantId, {bankTransactions: [transaction]})
+        const response = await xero.accountingApi.createBankTransactions(
+          tenantId,
+          {bankTransactions: [transaction]},
+          undefined,
+          UNIT_PRICE_DECIMALS,
+        )
         const resource = checkDirectMutationResult(response, 'bank-transactions')
         const shortCode = await this.getOrgShortCode(xero, tenantId)
         const url =

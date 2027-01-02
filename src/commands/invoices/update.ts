@@ -3,6 +3,7 @@ import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {invoiceUpdateSchema, invoiceFileUpdateSchema, formatZodError} from '../../lib/validators.js'
 import {ensureContactNested} from '../../lib/file-data.js'
+import {UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 import type {Invoice, LineItem} from 'xero-node'
 
 export default class InvoicesUpdate extends BaseCommand {
@@ -87,9 +88,14 @@ export default class InvoicesUpdate extends BaseCommand {
       },
       async (xero, tenantId, snapshot) => {
         const sealedInvoice = snapshot.payload as unknown as Invoice & {invoiceID: string}
-        const response = await xero.accountingApi.updateInvoice(tenantId, sealedInvoice.invoiceID, {
-          invoices: [sealedInvoice],
-        })
+        const response = await xero.accountingApi.updateInvoice(
+          tenantId,
+          sealedInvoice.invoiceID,
+          {
+            invoices: [sealedInvoice],
+          },
+          UNIT_PRICE_DECIMALS,
+        )
         const resource = checkDirectMutationResult(response, 'invoices', sealedInvoice.invoiceID)
         return {
           resource,

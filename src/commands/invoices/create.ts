@@ -4,6 +4,7 @@ import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {invoiceCreateSchema, invoiceFileCreateSchema, formatZodError} from '../../lib/validators.js'
 import {invoiceDeepLink, billDeepLink} from '../../lib/deeplinks.js'
 import {ensureContactNested} from '../../lib/file-data.js'
+import {UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 import {runMutationGate, type MutationDescriptor} from '../../lib/ledgerops/mutation-gate.js'
 import {Invoice} from 'xero-node'
 import type {LineItem} from 'xero-node'
@@ -131,9 +132,14 @@ export default class InvoicesCreate extends BaseCommand {
           outputFormat: this.getOutputFormat(flags),
           dispatchOnce: async snapshot =>
             this.xeroMutationCall(snapshot.target, async (xero, tenantId) => {
-              const response = await xero.accountingApi.createInvoices(tenantId, {
-                invoices: [snapshot.payload as unknown as Invoice],
-              })
+              const response = await xero.accountingApi.createInvoices(
+                tenantId,
+                {
+                  invoices: [snapshot.payload as unknown as Invoice],
+                },
+                undefined,
+                UNIT_PRICE_DECIMALS,
+              )
               const resource = checkDirectMutationResult(response, 'invoices')
               const shortCode = await this.getOrgShortCode(xero, tenantId)
               return {

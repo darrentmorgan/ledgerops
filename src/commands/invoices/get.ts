@@ -1,6 +1,6 @@
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
-import {formatStatus, formatCurrency, formatDate} from '../../lib/formatters.js'
+import {formatStatus, formatCurrency, formatDate, UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 
 export default class InvoicesGet extends BaseCommand {
   static override description = 'Get a single invoice from Xero by ID or number'
@@ -61,7 +61,7 @@ export default class InvoicesGet extends BaseCommand {
     const selector = (invoiceId ?? invoiceNumber) as string
 
     const invoice = await this.xeroCall(flags, async (xero, tenantId) => {
-      const response = await xero.accountingApi.getInvoice(tenantId, selector)
+      const response = await xero.accountingApi.getInvoice(tenantId, selector, UNIT_PRICE_DECIMALS)
       return response.body.invoices?.[0]
     })
 

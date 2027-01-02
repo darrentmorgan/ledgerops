@@ -1,6 +1,13 @@
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
-import {formatOutput, formatStatus, formatCurrency, formatDate} from '../../lib/formatters.js'
+import {
+  formatOutput,
+  formatStatus,
+  formatCurrency,
+  formatPrice,
+  formatDate,
+  UNIT_PRICE_DECIMALS,
+} from '../../lib/formatters.js'
 
 export default class CreditNotesList extends BaseCommand {
   static override description = 'List credit notes in Xero'
@@ -33,7 +40,7 @@ export default class CreditNotesList extends BaseCommand {
   private readonly lineItemColumns = [
     {key: 'description', header: 'Description'},
     {key: 'quantity', header: 'Qty', format: (v: unknown) => String(v ?? '')},
-    {key: 'unitAmount', header: 'Unit Price', format: (v: unknown) => formatCurrency(v)},
+    {key: 'unitAmount', header: 'Unit Price', format: (v: unknown) => formatPrice(v)},
     {key: 'taxType', header: 'Tax Type'},
     {key: 'accountCode', header: 'Account'},
     {key: 'lineAmount', header: 'Amount', format: (v: unknown) => formatCurrency(v)},
@@ -55,7 +62,14 @@ export default class CreditNotesList extends BaseCommand {
       }
 
       const where = whereClauses.length > 0 ? whereClauses.join(' AND ') : undefined
-      const response = await xero.accountingApi.getCreditNotes(tenantId, undefined, where, undefined, flags.page)
+      const response = await xero.accountingApi.getCreditNotes(
+        tenantId,
+        undefined,
+        where,
+        undefined,
+        flags.page,
+        UNIT_PRICE_DECIMALS,
+      )
       return {rows: response.body.creditNotes ?? [], pagination: response.body.pagination}
     })
 

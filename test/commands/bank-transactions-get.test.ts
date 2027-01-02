@@ -121,7 +121,7 @@ describe('bank-transactions get command', () => {
 
     expect(output.error).toBeUndefined()
     expect(api.getBankTransaction).toHaveBeenCalledTimes(1)
-    expect(api.getBankTransaction).toHaveBeenCalledWith(TENANT, SYNTHETIC_ID)
+    expect(api.getBankTransaction).toHaveBeenCalledWith(TENANT, SYNTHETIC_ID, 4)
     expect(output.stdout).toContain(SYNTHETIC_ID)
     expect(output.stdout).toContain('SPEND')
     expect(output.stdout).toContain('Synthetic Supplies Co')

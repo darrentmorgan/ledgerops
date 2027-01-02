@@ -3,6 +3,7 @@ import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {bankTransactionUpdateSchema, bankTransactionFileUpdateSchema, formatZodError} from '../../lib/validators.js'
 import {ensureBankAccountNested, ensureContactNested} from '../../lib/file-data.js'
+import {UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 import {BankTransaction} from 'xero-node'
 
 export default class BankTransactionsUpdate extends BaseCommand {
@@ -81,9 +82,14 @@ export default class BankTransactionsUpdate extends BaseCommand {
       },
       async (xero, tenantId, snapshot) => {
         const transaction = snapshot.payload as unknown as BankTransaction & {bankTransactionID: string}
-        const response = await xero.accountingApi.updateBankTransaction(tenantId, transaction.bankTransactionID, {
-          bankTransactions: [transaction],
-        })
+        const response = await xero.accountingApi.updateBankTransaction(
+          tenantId,
+          transaction.bankTransactionID,
+          {
+            bankTransactions: [transaction],
+          },
+          UNIT_PRICE_DECIMALS,
+        )
         const resource = checkDirectMutationResult(response, 'bank-transactions', transaction.bankTransactionID)
         return {resource, resultLine: `Bank transaction updated: ${resource?.bankTransactionID}`}
       },

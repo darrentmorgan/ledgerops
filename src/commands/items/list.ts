@@ -1,5 +1,5 @@
 import {BaseCommand} from '../../base-command.js'
-import {formatCurrency} from '../../lib/formatters.js'
+import {formatPrice, UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 
 export default class ItemsList extends BaseCommand {
   static override description = 'List items in Xero'
@@ -15,7 +15,7 @@ export default class ItemsList extends BaseCommand {
     const {flags} = await this.parse(ItemsList)
 
     const result = await this.xeroCall(flags, async (xero, tenantId) => {
-      const response = await xero.accountingApi.getItems(tenantId)
+      const response = await xero.accountingApi.getItems(tenantId, undefined, undefined, undefined, UNIT_PRICE_DECIMALS)
       return response.body.items ?? []
     })
 
@@ -26,8 +26,8 @@ export default class ItemsList extends BaseCommand {
         {key: 'code', header: 'Code'},
         {key: 'name', header: 'Name'},
         {key: 'description', header: 'Description'},
-        {key: 'salesDetails.unitPrice', header: 'Sale Price', format: v => formatCurrency(v)},
-        {key: 'purchaseDetails.unitPrice', header: 'Purchase Price', format: v => formatCurrency(v)},
+        {key: 'salesDetails.unitPrice', header: 'Sale Price', format: v => formatPrice(v)},
+        {key: 'purchaseDetails.unitPrice', header: 'Purchase Price', format: v => formatPrice(v)},
       ],
       flags,
     )

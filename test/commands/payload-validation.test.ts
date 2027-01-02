@@ -350,7 +350,12 @@ describe('validated extended payloads', () => {
     mocks.createInvoices.mockResolvedValue({body: {invoices: [{invoiceID: 'invoice'}]}})
     const executed = await run(InvoicesCreate, ['--json', '--file', path, '--execute'])
     expect(executed.error).toBeUndefined()
-    expect(mocks.createInvoices).toHaveBeenCalledExactlyOnceWith('synthetic-tenant', {invoices: [payload]})
+    expect(mocks.createInvoices).toHaveBeenCalledExactlyOnceWith(
+      'synthetic-tenant',
+      {invoices: [payload]},
+      undefined,
+      4,
+    )
   })
   it('resolves the target before touching malformed payloads', async () => {
     mocks.resolve.mockImplementation(() => {
