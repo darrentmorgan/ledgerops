@@ -59,7 +59,8 @@ export default class QuotesGet extends BaseCommand {
       this.error('Resource not found.')
     }
 
-    if (this.getOutputFormat(flags) === 'toon') {
+    const format = this.getOutputFormat(flags)
+    if (format === 'toon') {
       this.outputRecord(
         quote as unknown as Record<string, unknown>,
         this.quoteColumns.filter(column => column.key !== 'lineItems'),
@@ -69,7 +70,7 @@ export default class QuotesGet extends BaseCommand {
           nested: [{key: 'lineItems', columns: this.lineItemColumns}],
         },
       )
-    } else if (flags.json || flags.csv) {
+    } else if (format === 'json' || format === 'csv') {
       this.log(JSON.stringify(quote, null, 2))
     } else {
       this.outputFormatted([quote as unknown as Record<string, unknown>], this.quoteColumns, flags)

@@ -45,7 +45,8 @@ export default class BankTransactionsGet extends BaseCommand {
       this.error('Resource not found.')
     }
 
-    if (this.getOutputFormat(flags) === 'toon') {
+    const format = this.getOutputFormat(flags)
+    if (format === 'toon') {
       this.outputRecord(
         transaction,
         [
@@ -72,7 +73,7 @@ export default class BankTransactionsGet extends BaseCommand {
           ],
         },
       )
-    } else if (flags.json) {
+    } else if (format === 'json') {
       this.log(JSON.stringify(transaction, null, 2))
     } else {
       this.outputFormatted([transaction], this.transactionColumns, flags)

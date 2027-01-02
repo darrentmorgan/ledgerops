@@ -75,13 +75,14 @@ export default class CreditNotesList extends BaseCommand {
 
     const creditNotes = result.rows as unknown as Record<string, unknown>[]
 
-    if (this.getOutputFormat(flags) === 'toon') {
+    const format = this.getOutputFormat(flags)
+    if (format === 'toon') {
       this.outputFormatted(creditNotes, this.creditNoteColumns, flags, {
         pagination: result.pagination,
         nested: hasCreditNoteNumber ? {key: 'lineItems', columns: this.lineItemColumns} : undefined,
       })
-    } else if (hasCreditNoteNumber && !flags.json) {
-      if (flags.csv) {
+    } else if (hasCreditNoteNumber && format !== 'json') {
+      if (format === 'csv') {
         const mergedColumns = [...this.creditNoteColumns, ...this.lineItemColumns]
         const flatRows: Record<string, unknown>[] = []
         for (const cn of creditNotes) {
