@@ -229,6 +229,6 @@ describe('invoices update sealed record', () => {
 
     const output = await run(InvoicesUpdate, ['--json', '--file', path, '--execute'])
     expect(output.error).toBeUndefined()
-    expect(api.updateInvoice).toHaveBeenCalledExactlyOnceWith(TENANT, INVOICE_ID, {invoices: [sealed.payload]})
+    expect(api.updateInvoice).toHaveBeenCalledExactlyOnceWith(TENANT, INVOICE_ID, {invoices: [sealed.payload]}, 4)
   })
 })

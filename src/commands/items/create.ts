@@ -2,6 +2,7 @@ import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {itemCreateSchema, itemFileCreateSchema, formatZodError} from '../../lib/validators.js'
+import {UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 import type {Item} from 'xero-node'
 
 export default class ItemsCreate extends BaseCommand {
@@ -62,9 +63,14 @@ export default class ItemsCreate extends BaseCommand {
         payload: item as unknown as Record<string, unknown>,
       },
       async (xero, tenantId, snapshot) => {
-        const response = await xero.accountingApi.createItems(tenantId, {
-          items: [snapshot.payload as unknown as Item],
-        })
+        const response = await xero.accountingApi.createItems(
+          tenantId,
+          {
+            items: [snapshot.payload as unknown as Item],
+          },
+          undefined,
+          UNIT_PRICE_DECIMALS,
+        )
         const resource = checkDirectMutationResult(response, 'items')
         return {resource, resultLine: `Item created: ${resource?.code} - ${resource?.name} (${resource?.itemID})`}
       },
