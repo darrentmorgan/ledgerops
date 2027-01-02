@@ -60,7 +60,11 @@ suggestion when one is close, because it would never be sent. Records that refer
 a contact or bank account also accept `contactId` or `bankAccountId`, and payments
 accept `invoiceId` and `accountId`. Do not combine
 a JSON `--file` with data flags such as `--reference` or `--date`; that is refused
-too. `invoices batch` reads a CSV and still needs its own flags.
+too. A number too large to represent, such as `1e999`, and a name written twice in
+the same object are refused before validation. Report date flags and
+`manual-journals list --modified-after` must be a real day written `YYYY-MM-DD`;
+an impossible date is refused before any request. `invoices batch` reads a CSV and
+still needs its own flags.
 
 `--execute` is required for mutation dispatch. `--yes` only answers confirmation
 and never dispatches alone. Human-readable execution prompts only when stdin and
