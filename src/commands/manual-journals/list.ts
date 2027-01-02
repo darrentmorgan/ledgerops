@@ -1,6 +1,6 @@
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
-import {formatStatus, formatDate} from '../../lib/formatters.js'
+import {formatDate, formatStatus} from '../../lib/formatters.js'
 
 export default class ManualJournalsList extends BaseCommand {
   static override description = 'List manual journals in Xero'
@@ -21,6 +21,7 @@ export default class ManualJournalsList extends BaseCommand {
 
   async run(): Promise<void> {
     const {flags} = await this.parse(ManualJournalsList)
+    this.checkDates(flags, 'modified-after')
 
     const result = await this.xeroCall(flags, async (xero, tenantId) => {
       if (flags['manual-journal-id']) {

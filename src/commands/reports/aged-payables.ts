@@ -19,6 +19,7 @@ export default class ReportsAgedPayables extends BaseCommand {
 
   async run(): Promise<void> {
     const {flags} = await this.parse(ReportsAgedPayables)
+    this.checkDates(flags, 'report-date', 'from-date', 'to-date')
 
     const result = await this.xeroCall(flags, async (xero, tenantId) => {
       const response = await xero.accountingApi.getReportAgedPayablesByContact(

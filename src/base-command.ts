@@ -2,23 +2,46 @@ import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {Command, Flags} from '@oclif/core'
 import type {XeroClient} from 'xero-node'
-import {getProfileClientId, getDefaultProfile} from './lib/profiles.js'
-import {withRetry, withSingleAttempt} from './lib/xero-client.js'
-import {formatOutput, type OutputFormat} from './lib/formatters.js'
-import {formatReport, type FinancialReport} from './lib/report-rows.js'
-import {listsInPages, lookStep} from './lib/look-command.js'
+import type {z} from 'zod'
 import {
+  commandPath,
+  type HintContext,
+  listHints,
+  nextPageHint,
+  type StepValues,
+  shellWord,
+  writtenHints,
+} from './lib/axi/catalog.js'
+import {classifyError, type ErrorContext} from './lib/axi/errors.js'
+import {type FormatFlags, resolveErrorFormat, resolveOutputFormat} from './lib/axi/format.js'
+import {
+  type Column,
+  hasMorePages,
+  type NestedView,
+  type PageInfo,
+  parseFields,
+  projectRow,
+  renderDocument,
+  renderList,
+  renderRecord,
+} from './lib/axi/render.js'
+import {dateProblem} from './lib/calendar-date.js'
+import {
+  type DownloadResult,
   outputsToStdout,
   resolveDownloadTarget,
   STDOUT_TARGET,
   writeDownload,
-  type DownloadResult,
 } from './lib/file-download.js'
+import {type FileRecordType, unknownFileFields} from './lib/file-fields.js'
+import {formatOutput, type OutputFormat} from './lib/formatters.js'
+import {NumberTooLargeError, parseInputJson, repeatedNames} from './lib/input-json.js'
+import {READ_COMMANDS} from './lib/inventory/scanner.js'
 import {DirectMutationResultFailure} from './lib/ledgerops/direct-result.js'
 import {
-  runMutationGate,
   type MutationDescriptor,
   type MutationDescriptorSnapshot,
+  runMutationGate,
 } from './lib/ledgerops/mutation-gate.js'
 import {
   classifyDispatchFailure,
@@ -26,32 +49,11 @@ import {
   NotSentError,
   UncertainDispatchError,
 } from './lib/ledgerops/uncertain-dispatch.js'
-import {resolveErrorFormat, resolveOutputFormat, type FormatFlags} from './lib/axi/format.js'
-import {
-  hasMorePages,
-  parseFields,
-  projectRow,
-  renderDocument,
-  renderList,
-  renderRecord,
-  type Column,
-  type NestedView,
-  type PageInfo,
-} from './lib/axi/render.js'
-import {classifyError, type ErrorContext} from './lib/axi/errors.js'
-import {
-  commandPath,
-  listHints,
-  nextPageHint,
-  shellWord,
-  writtenHints,
-  type HintContext,
-  type StepValues,
-} from './lib/axi/catalog.js'
-import {READ_COMMANDS} from './lib/inventory/scanner.js'
-import {unknownFileFields, type FileRecordType} from './lib/file-fields.js'
+import {listsInPages, lookStep} from './lib/look-command.js'
+import {getDefaultProfile, getProfileClientId} from './lib/profiles.js'
+import {type FinancialReport, formatReport} from './lib/report-rows.js'
 import {formatZodError} from './lib/validators.js'
-import type {z} from 'zod'
+import {withRetry, withSingleAttempt} from './lib/xero-client.js'
 
 type ParsedFlags = FormatFlags & Record<string, unknown>
 
@@ -562,16 +564,37 @@ export abstract class BaseCommand extends Command {
     return payload
   }
 
+  /** Stops a read when a date flag is not a real day written YYYY-MM-DD. Every date flag of a read goes through here. */
+  protected checkDates<F extends Record<string, unknown>>(flags: F, ...names: (keyof F & string)[]): void {
+    this.refuseProblems(
+      names.flatMap(name => {
+        const problem = flags[name] === undefined ? undefined : dateProblem(flags[name])
+        return problem ? [`  --${name}: ${problem}`] : []
+      }),
+    )
+  }
+
+  private refuseProblems(problems: readonly string[]): void {
+    if (problems.length > 0) this.error(`Validation errors:\n${[...new Set(problems)].join('\n')}`)
+  }
+
   protected readJsonFile(filePath: string): unknown {
     try {
       const content = readFileSync(resolve(filePath), 'utf-8')
-      return JSON.parse(content)
+      const value = parseInputJson(content)
+      this.refuseProblems(
+        repeatedNames(content).map(path => `  ${path}: This name is in the file twice. Keep one of them`),
+      )
+      return value
     } catch (error) {
       if (error instanceof Error && 'code' in error && (error as NodeJS.ErrnoException).code === 'ENOENT') {
         this.error(`File not found: ${filePath}`)
       }
       if (error instanceof SyntaxError) {
         this.error(`Invalid JSON in file: ${filePath}`)
+      }
+      if (error instanceof NumberTooLargeError) {
+        this.error(`Validation errors:\n${error.paths.map(path => `  ${path}: ${error.message}`).join('\n')}`)
       }
       throw error
     }
