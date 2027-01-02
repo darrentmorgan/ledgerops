@@ -8,6 +8,7 @@ import {
   DRAFT_DISPATCH_RESOURCES,
   executeMutation,
   InMemoryReceiptSink,
+  planInvoiceBatch,
   XeroLiveDraftFailure,
   type XeroLiveDraftClient,
 } from '../../../src/lib/ledgerops/index.js'
@@ -463,5 +464,103 @@ describe('xero live DRAFT transport', () => {
     }
     expect(failure).toBeInstanceOf(XeroLiveDraftFailure)
     expect((failure as XeroLiveDraftFailure).message).toBe('DISPATCH_FAILED')
+  })
+
+  it('rejects a read-back whose record ID does not match the created draft ID', async () => {
+    const identity = identityFor('invoices')
+    const client = fakeDraftClient({
+      getInvoice: vi.fn(async () => ({
+        body: {invoices: [{...DRAFT_INVOICE, invoiceID: 'other-invoice-guid-9999'}]},
+      })),
+    })
+    const transport = createXeroLiveDraftTransport(identity, depsFor(client))
+    const binding = createTargetBinding(identity)
+    await transport.dispatch(dispatchRequest(identity))
+
+    await expect(transport.readBack({targetBinding: binding, planDigest: 'a'.repeat(64)})).rejects.toMatchObject({
+      reasonCode: 'RESPONSE_INVALID',
+    })
+  })
+
+  it('verifies a planned invoice batch draft against a realistic Xero invoice response', async () => {
+    const identity = identityFor('invoices')
+    const csv = [
+      'contact,reference,date,description,quantity,unitAmount',
+      'Acme Ltd,REF-1,2026-08-01,Consulting,2,150.25',
+    ].join('\n')
+    const planned = planInvoiceBatch(identity, csv, {
+      schemaVersion: 'ledgerops.invoice-batch-plan.request.v1',
+      profileName: PROFILE,
+      batchId: 'realistic-readback-batch',
+      invoiceType: 'ACCREC',
+      accountCode: '200',
+      createdAt: NOW,
+      sourceReceiptId: 'b'.repeat(64),
+      sourceManifestHashes: ['c'.repeat(64)],
+    })
+    expect(planned.status).toBe('PLANNED')
+    if (planned.status !== 'PLANNED') throw new Error('expected PLANNED')
+
+    const {plan} = planned.plans[0]
+    const realisticXeroInvoice = {
+      invoiceID: INVOICE_ID,
+      invoiceNumber: 'INV-0001',
+      type: 'ACCREC',
+      status: 'DRAFT',
+      date: `/Date(${Date.parse('2026-08-01T00:00:00Z')}+0000)/`,
+      dateString: '2026-08-01T00:00:00',
+      reference: 'REF-1',
+      contact: {
+        name: 'Acme Ltd',
+        contactID: 'synthetic-contact-guid-0001',
+        contactStatus: 'ACTIVE',
+        addresses: [],
+        phones: [],
+      },
+      lineAmountTypes: 'NoTax',
+      lineItems: [
+        {
+          lineItemID: 'synthetic-line-guid-0001',
+          description: 'Consulting',
+          quantity: '2.0000',
+          unitAmount: '150.2500',
+          accountCode: '200',
+          taxType: 'NONE',
+          taxAmount: 0,
+          lineAmount: 300.5,
+          tracking: [],
+        },
+      ],
+      subTotal: 300.5,
+      totalTax: 0,
+      total: 300.5,
+      currencyCode: 'AUD',
+      currencyRate: 1,
+      updatedDateUTC: '/Date(1785628800123+0000)/',
+    }
+    const client = fakeDraftClient({
+      getInvoice: vi.fn(async () => ({body: {invoices: [realisticXeroInvoice]}})),
+    })
+    const transport = createXeroLiveDraftTransport(identity, depsFor(client))
+    const sink = new InMemoryReceiptSink()
+
+    const result = await executeMutation({
+      request: {
+        profileName: PROFILE,
+        resource: 'invoices',
+        operation: 'create',
+        payload: plan.payload,
+        objectCount: 1,
+        readBackExpectation: plan.readBackExpectation,
+      },
+      plan,
+      confirmation: confirmationTokenFor(plan),
+      context: {profileName: PROFILE, identity, receiptSink: sink, now: NOW + 1},
+      transport,
+      now: NOW + 1,
+    })
+
+    expect(result.outcome).toBe('VERIFIED')
+    expect(result.receipt.readBackClassification).toBe('verified')
   })
 })

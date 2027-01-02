@@ -254,7 +254,8 @@ function buildRowPlan(
     payload,
     requiredCapabilities: ['draft.create'],
     requiredScopes: ['accounting.invoices'],
-    readBack: {expected: payload},
+    // Xero adds an ID, totals and more to what it saves, so only what was sent has to match.
+    readBack: {expected: payload, match: 'sent-fields'},
     createdAt: request.createdAt,
     ttlMs: request.ttlMs,
   })

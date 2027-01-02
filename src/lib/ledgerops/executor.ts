@@ -168,7 +168,7 @@ export async function executeMutation(input: MutationExecutionInput): Promise<Mu
       targetBinding: guard.binding,
       planDigest: guard.plan.planDigest,
     })
-    readBackClassification = classifyReadBack(readBack, guard.plan.readBackExpectation)
+    readBackClassification = classifyReadBack(readBack, guard.plan.readBackExpectation, guard.plan.payload)
   } catch {
     return finish(
       richInput,

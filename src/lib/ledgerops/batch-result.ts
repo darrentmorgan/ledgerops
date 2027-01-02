@@ -93,8 +93,10 @@ export function projectBatchResult(execution: BatchExecutionSuccess): BatchResul
  *
  * `accepted` is worded to the exact strength of the claim behind it (issue
  * #71). It comes from a VERIFIED read-back, and VERIFIED means the read-back
- * matched *what the plan declared it would check* — the whole record when the
- * expectation carries no projection, only the projected fields when it does.
+ * matched *what the plan declared it would check* - the whole record when the
+ * expectation carries neither a projection nor a `match`, only the projected
+ * fields when it carries a projection, or every sent field (allowing extra
+ * non-authority fields added by Xero) when `match` is `'sent-fields'`.
  * The bare word "accepted" invited the reader to hear "everything matched", so
  * it now says what was actually compared. Human table only; the machine JSON
  * (`ledgerops.batch-result.v1`) keeps emitting the bare `accepted` token

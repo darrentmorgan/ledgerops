@@ -1,6 +1,7 @@
 import {canonicalJson, cloneCanonical, digestJson} from './canonical.js'
 import {createTargetBinding, isSafeTargetBinding} from './identity.js'
 import {defineSignedRecord, digest, label, literal} from './signed-record.js'
+import {holdsWhatWasSent} from './sent-match.js'
 import type {
   ReadBackAuthorityKey,
   ReadBackAuthorityRequirement,
@@ -39,6 +40,8 @@ export interface ReadBackExpectationInput {
    * accept, not a shortcut the kernel will second-guess.
    */
   projection?: readonly string[]
+  /** `sent-fields`: `expected` is the payload, and the record may hold more than it. See `holdsWhatWasSent`. */
+  match?: 'sent-fields'
 }
 
 function isProjection(value: unknown): value is readonly string[] {
@@ -86,13 +89,18 @@ const readBackExpectationRecord = defineSignedRecord<ReadBackExpectation, 'expec
     expectedDigest: {check: digest()},
     maxMatches: {check: literal(1)},
     projection: {check: isProjection, optional: true},
+    match: {check: literal('sent-fields'), optional: true},
     authority: {check: isAuthorityRequirements, optional: true},
   },
-  invariants: [authorityRequiresProjection],
+  invariants: [authorityRequiresProjection, matchExcludesProjection],
 })
 
 function authorityRequiresProjection(record: ReadBackExpectation): boolean {
   return record.authority === undefined || record.projection !== undefined
+}
+
+function matchExcludesProjection(record: ReadBackExpectation): boolean {
+  return record.match === undefined || record.projection === undefined
 }
 
 /** Deterministic canonical form: non-empty, duplicate-free, sorted. */
@@ -188,6 +196,7 @@ export function createReadBackExpectation(input: ReadBackExpectationInput): Read
     ),
     maxMatches: 1,
     ...(projection === undefined ? {} : {projection}),
+    ...(input.match === undefined ? {} : {match: input.match}),
     ...(projection === undefined
       ? {}
       : {authority: captureAuthorityRequirements(input.expected as Record<string, unknown>)}),
@@ -206,20 +215,23 @@ export const parseReadBackExpectation = readBackExpectationRecord.parse
  * still matches its own digest; the transport found exactly one record; every
  * authority key agrees with what was planned (and none appeared or vanished);
  * and the fields the expectation *declared* digest identically. When the
- * expectation carries no projection those declared fields are the whole record,
- * so `'verified'` is full equality. When it carries a projection, `'verified'`
+ * expectation carries neither a projection nor a `match` those declared fields
+ * are the whole record, so `'verified'` is full equality. When it carries a projection, `'verified'`
  * is scoped to that projection and says nothing whatsoever about any field
  * outside it.
  *
  * (The explicit `authorityHolds` check runs only on the projected branch, which
- * is why it is absent from the whole-record branch below: with no projection
+ * is why it is absent from the whole-record branch below: with neither
  * the digest covers the entire record, so an authority key that changed,
  * vanished, or appeared already breaks digest equality. The separate check
  * exists precisely because a projection can otherwise hide such a change.)
  *
+ * With `match: 'sent-fields'` the digest is of the payload that was sent, which the caller passes as `sent`. The record
+ * must hold all of it (`holdsWhatWasSent`), and an authority key that was not sent may not appear.
+ *
  * So `'verified'` is never a standalone claim that "the live record is what we
  * planned" — it is "the declared check passed". Read it together with the
- * expectation's `projection` before rendering it to a human or mapping it to a
+ * expectation's `projection` and `match` before rendering it to a human or mapping it to a
  * success state downstream. `executor.ts` maps it to the `VERIFIED` outcome,
  * which `batch-executor.ts` maps to `accepted`; both inherit exactly this
  * scope, no more. Every other path — a tampered expectation, a wrong match
@@ -228,6 +240,7 @@ export const parseReadBackExpectation = readBackExpectationRecord.parse
 export function classifyReadBack(
   result: ReadBackTransportResult,
   expectation: ReadBackExpectation,
+  sent?: unknown,
 ): ReadBackClassification {
   const parsed = parseReadBackExpectation(expectation)
   if (!parsed) return 'mismatch'
@@ -238,6 +251,15 @@ export function classifyReadBack(
   if (result.records.length !== parsed.maxMatches) return 'ambiguous'
 
   try {
+    if (parsed.match === 'sent-fields') {
+      if (digestJson(sent) !== parsed.expectedDigest) return 'mismatch'
+      const record = cloneCanonical(result.records[0])
+      const planned = cloneCanonical(sent)
+      const unplanned = READ_BACK_AUTHORITY_KEYS.some(
+        key => Object.hasOwn(record as object, key) && !Object.hasOwn(planned as object, key),
+      )
+      return !unplanned && holdsWhatWasSent(planned, record) ? 'verified' : 'mismatch'
+    }
     if (parsed.projection === undefined) {
       return digestJson(result.records[0]) === parsed.expectedDigest ? 'verified' : 'mismatch'
     }
