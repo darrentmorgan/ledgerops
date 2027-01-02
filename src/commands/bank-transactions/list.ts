@@ -74,13 +74,14 @@ export default class BankTransactionsList extends BaseCommand {
 
     const transactions = result.rows as unknown as Record<string, unknown>[]
 
-    if (this.getOutputFormat(flags) === 'toon') {
+    const format = this.getOutputFormat(flags)
+    if (format === 'toon') {
       this.outputFormatted(transactions, this.transactionColumns, flags, {
         pagination: result.pagination,
         nested: hasTransactionId ? {key: 'lineItems', columns: this.lineItemColumns} : undefined,
       })
-    } else if (hasTransactionId && !flags.json) {
-      if (flags.csv) {
+    } else if (hasTransactionId && format !== 'json') {
+      if (format === 'csv') {
         const mergedColumns = [...this.transactionColumns, ...this.lineItemColumns]
         const flatRows: Record<string, unknown>[] = []
         for (const txn of transactions) {

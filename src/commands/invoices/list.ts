@@ -75,13 +75,14 @@ export default class InvoicesList extends BaseCommand {
 
     const invoices = result.rows as unknown as Record<string, unknown>[]
 
-    if (this.getOutputFormat(flags) === 'toon') {
+    const format = this.getOutputFormat(flags)
+    if (format === 'toon') {
       this.outputFormatted(invoices, this.invoiceColumns, flags, {
         pagination: result.pagination,
         nested: hasInvoiceNumber ? {key: 'lineItems', columns: this.lineItemColumns} : undefined,
       })
-    } else if (hasInvoiceNumber && !flags.json) {
-      if (flags.csv) {
+    } else if (hasInvoiceNumber && format !== 'json') {
+      if (format === 'csv') {
         const mergedColumns = [...this.invoiceColumns, ...this.lineItemColumns]
         const flatRows: Record<string, unknown>[] = []
         for (const invoice of invoices) {

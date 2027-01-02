@@ -34,12 +34,13 @@ export default class ContactsGet extends BaseCommand {
       return response.body.contacts?.[0]
     })
 
-    if (flags.json) {
+    const format = this.getOutputFormat(flags)
+    if (format === 'json') {
       this.log(JSON.stringify(result, null, 2))
       return
     }
 
-    if (this.getOutputFormat(flags) === 'toon') {
+    if (format === 'toon') {
       if (!result) this.error('Resource not found.')
       this.outputRecord(
         result as unknown as Record<string, unknown>,
