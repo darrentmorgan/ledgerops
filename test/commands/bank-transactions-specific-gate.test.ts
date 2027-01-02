@@ -149,7 +149,12 @@ describe('bank transaction command-specific safety', () => {
     const executed = await run(BankTransactionsCreate, ['--file', file, '--json', '--execute'])
     expect(executed.error).toBeUndefined()
     expect(JSON.parse(executed.stdout)).toEqual({bankTransactionID: 'tx-126'})
-    expect(api.createBankTransactions).toHaveBeenCalledExactlyOnceWith(TENANT, {bankTransactions: [payload]})
+    expect(api.createBankTransactions).toHaveBeenCalledExactlyOnceWith(
+      TENANT,
+      {bankTransactions: [payload]},
+      undefined,
+      4,
+    )
     expect(api.getOrganisations).toHaveBeenCalledExactlyOnceWith(TENANT)
     expect(targets).toHaveLength(1)
   })
@@ -173,8 +178,13 @@ describe('bank transaction command-specific safety', () => {
     api.updateBankTransaction.mockResolvedValue({body: {bankTransactions: [{bankTransactionID: 'tx-126'}]}})
     const executed = await run(BankTransactionsUpdate, ['--file', file, '--execute', '--json'])
     expect(executed.error).toBeUndefined()
-    expect(api.updateBankTransaction).toHaveBeenCalledExactlyOnceWith(TENANT, sealed.payload.bankTransactionID, {
-      bankTransactions: [sealed.payload],
-    })
+    expect(api.updateBankTransaction).toHaveBeenCalledExactlyOnceWith(
+      TENANT,
+      sealed.payload.bankTransactionID,
+      {
+        bankTransactions: [sealed.payload],
+      },
+      4,
+    )
   })
 })

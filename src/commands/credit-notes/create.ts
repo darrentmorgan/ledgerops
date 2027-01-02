@@ -4,6 +4,7 @@ import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {creditNoteCreateSchema, creditNoteFileCreateSchema, formatZodError} from '../../lib/validators.js'
 import {creditNoteDeepLink} from '../../lib/deeplinks.js'
 import {ensureContactNested} from '../../lib/file-data.js'
+import {UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 import {CreditNote} from 'xero-node'
 import type {LineItem} from 'xero-node'
 
@@ -98,9 +99,14 @@ export default class CreditNotesCreate extends BaseCommand {
         payload: creditNote as unknown as Record<string, unknown>,
       },
       async (xero, tenantId, snapshot) => {
-        const response = await xero.accountingApi.createCreditNotes(tenantId, {
-          creditNotes: [snapshot.payload as unknown as CreditNote],
-        })
+        const response = await xero.accountingApi.createCreditNotes(
+          tenantId,
+          {
+            creditNotes: [snapshot.payload as unknown as CreditNote],
+          },
+          undefined,
+          UNIT_PRICE_DECIMALS,
+        )
         const resource = checkDirectMutationResult(response, 'credit-notes')
         // The only known link opens the supplier page, so a customer credit gets none rather than a wrong one.
         const isSupplierCredit = (snapshot.payload as unknown as CreditNote).type === CreditNote.TypeEnum.ACCPAYCREDIT

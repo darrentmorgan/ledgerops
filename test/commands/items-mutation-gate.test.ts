@@ -286,6 +286,6 @@ describe('items command-specific mutation records', () => {
 
     const output = await run(ItemsUpdate, ['--json', '--file', path, '--execute'])
     expect(output.error).toBeUndefined()
-    expect(api.updateItem).toHaveBeenCalledExactlyOnceWith(TENANT, ITEM_ID, {items: [sealed.payload]})
+    expect(api.updateItem).toHaveBeenCalledExactlyOnceWith(TENANT, ITEM_ID, {items: [sealed.payload]}, 4)
   })
 })

@@ -1,6 +1,6 @@
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
-import {formatStatus, formatCurrency, formatDate} from '../../lib/formatters.js'
+import {formatStatus, formatCurrency, formatDate, UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 
 export default class BankTransactionsGet extends BaseCommand {
   static override description = 'Get a single bank transaction from Xero'
@@ -32,7 +32,11 @@ export default class BankTransactionsGet extends BaseCommand {
     const {flags} = await this.parse(BankTransactionsGet)
 
     const result = await this.xeroCall(flags, async (xero, tenantId) => {
-      const response = await xero.accountingApi.getBankTransaction(tenantId, flags['bank-transaction-id'])
+      const response = await xero.accountingApi.getBankTransaction(
+        tenantId,
+        flags['bank-transaction-id'],
+        UNIT_PRICE_DECIMALS,
+      )
       return response.body.bankTransactions?.[0]
     })
 

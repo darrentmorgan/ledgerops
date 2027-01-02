@@ -246,7 +246,7 @@ describe('xero live read adapter', () => {
     expect(page.records).toEqual([{type: 'SPEND'}])
     // The receipt signs the query digest, so the signed values must be the
     // ones the SDK request actually carried.
-    expect(getBankTransactions).toHaveBeenCalledExactlyOnceWith(TENANT, undefined, 'Type=="SPEND"', 'Date', 2)
+    expect(getBankTransactions).toHaveBeenCalledExactlyOnceWith(TENANT, undefined, 'Type=="SPEND"', 'Date', 2, 4)
 
     await expect(
       transport.read({
@@ -280,6 +280,9 @@ describe('xero live read adapter', () => {
       undefined,
       undefined,
       3,
+      undefined,
+      undefined,
+      4,
     )
   })
 

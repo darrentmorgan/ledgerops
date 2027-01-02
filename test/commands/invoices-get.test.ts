@@ -153,7 +153,7 @@ describe('invoices get selector forms', () => {
     const output = await runCommand(['--invoice-id', SYNTHETIC_INVOICE_ID])
 
     expect(output.error).toBeUndefined()
-    expect(api.getInvoice).toHaveBeenCalledWith(TENANT, SYNTHETIC_INVOICE_ID)
+    expect(api.getInvoice).toHaveBeenCalledWith(TENANT, SYNTHETIC_INVOICE_ID, 4)
     expect(output.stdout).toContain(SYNTHETIC_INVOICE_ID)
   })
 
@@ -163,7 +163,7 @@ describe('invoices get selector forms', () => {
     const output = await runCommand(['--invoice-number', SYNTHETIC_INVOICE_NUMBER])
 
     expect(output.error).toBeUndefined()
-    expect(api.getInvoice).toHaveBeenCalledWith(TENANT, SYNTHETIC_INVOICE_NUMBER)
+    expect(api.getInvoice).toHaveBeenCalledWith(TENANT, SYNTHETIC_INVOICE_NUMBER, 4)
     expect(output.stdout).toContain(SYNTHETIC_INVOICE_ID)
   })
 })

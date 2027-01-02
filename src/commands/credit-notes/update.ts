@@ -3,6 +3,7 @@ import {BaseCommand} from '../../base-command.js'
 import {checkDirectMutationResult} from '../../lib/ledgerops/direct-result.js'
 import {creditNoteUpdateSchema, creditNoteFileUpdateSchema, formatZodError} from '../../lib/validators.js'
 import {ensureContactNested} from '../../lib/file-data.js'
+import {UNIT_PRICE_DECIMALS} from '../../lib/formatters.js'
 import type {CreditNote, LineItem} from 'xero-node'
 
 export default class CreditNotesUpdate extends BaseCommand {
@@ -84,9 +85,14 @@ export default class CreditNotesUpdate extends BaseCommand {
       },
       async (xero, tenantId, snapshot) => {
         const sealedCreditNote = snapshot.payload as unknown as CreditNote & {creditNoteID: string}
-        const response = await xero.accountingApi.updateCreditNote(tenantId, sealedCreditNote.creditNoteID, {
-          creditNotes: [sealedCreditNote],
-        })
+        const response = await xero.accountingApi.updateCreditNote(
+          tenantId,
+          sealedCreditNote.creditNoteID,
+          {
+            creditNotes: [sealedCreditNote],
+          },
+          UNIT_PRICE_DECIMALS,
+        )
         const resource = checkDirectMutationResult(response, 'credit-notes', sealedCreditNote.creditNoteID)
         return {
           resource,

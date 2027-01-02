@@ -311,7 +311,7 @@ describe('credit-notes command-specific mutation records', () => {
 
     const output = await run(CreditNotesUpdate, ['--json', '--file', file, '--execute'])
     expect(output.error).toBeUndefined()
-    expect(api.updateCreditNote).toHaveBeenCalledExactlyOnceWith(TENANT, UPDATE_ID, {creditNotes: [sealed.payload]})
+    expect(api.updateCreditNote).toHaveBeenCalledExactlyOnceWith(TENANT, UPDATE_ID, {creditNotes: [sealed.payload]}, 4)
   })
 
   it('uses the sealed dispatch client for the post-write organisation lookup', async () => {
@@ -371,9 +371,14 @@ describe('credit-notes create type from flags', () => {
     api.createCreditNotes.mockResolvedValue({body: {creditNotes: [{creditNoteID: CREATE_ID}]}})
     const executed = await run(CreditNotesCreate, ['--json', '--type', type, ...lineFlags, '--execute'])
     expect(executed.error).toBeUndefined()
-    expect(api.createCreditNotes).toHaveBeenCalledExactlyOnceWith(TENANT, {
-      creditNotes: [expect.objectContaining({type})],
-    })
+    expect(api.createCreditNotes).toHaveBeenCalledExactlyOnceWith(
+      TENANT,
+      {
+        creditNotes: [expect.objectContaining({type})],
+      },
+      undefined,
+      4,
+    )
   })
 
   it.each([

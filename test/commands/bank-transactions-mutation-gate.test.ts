@@ -341,9 +341,14 @@ describe('bank-transactions command-specific mutation records', () => {
 
     const output = await run(BankTransactionsUpdate, ['--json', '--file', file, '--execute'])
     expect(output.error).toBeUndefined()
-    expect(api.updateBankTransaction).toHaveBeenCalledExactlyOnceWith(TENANT, UPDATE_ID, {
-      bankTransactions: [sealed.payload],
-    })
+    expect(api.updateBankTransaction).toHaveBeenCalledExactlyOnceWith(
+      TENANT,
+      UPDATE_ID,
+      {
+        bankTransactions: [sealed.payload],
+      },
+      4,
+    )
   })
 
   it('does not retry or redispatch a successful mutation when the short-code lookup fails', async () => {

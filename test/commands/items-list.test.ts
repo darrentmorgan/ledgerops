@@ -112,16 +112,16 @@ async function runCommand(args: string[]) {
 }
 
 function expectSingleUnpagedRequest() {
-  expect(getItems).toHaveBeenCalledExactlyOnceWith(TENANT)
+  expect(getItems).toHaveBeenCalledExactlyOnceWith(TENANT, undefined, undefined, undefined, 4)
   expect(request).toHaveBeenCalledTimes(1)
   const config = request.mock.calls[0][0]
   expect(config.method).toBe('get')
   expect(config.headers['xero-tenant-id']).toBe(TENANT)
-  expect(config.params).toEqual({})
+  expect(config.params).toEqual({unitdp: 4})
   const url = new URL(axios.getUri(config))
   expect(url.pathname).toBe('/api.xro/2.0/Items')
   expect(url.searchParams.has('page')).toBe(false)
-  expect(url.searchParams.has('unitdp')).toBe(false)
+  expect(url.searchParams.get('unitdp')).toBe('4')
 }
 
 describe('items list request and output', () => {
@@ -147,8 +147,8 @@ describe('items list request and output', () => {
       'SYNTHETIC-ITEM',
       'Synthetic item',
       'Synthetic description',
-      '12.35',
-      '5.43',
+      '12.3456',
+      '5.4321',
     ]) {
       expect(output.stdout).toContain(text)
     }

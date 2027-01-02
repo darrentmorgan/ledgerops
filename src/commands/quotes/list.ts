@@ -1,6 +1,6 @@
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../base-command.js'
-import {formatOutput, formatStatus, formatCurrency, formatDate} from '../../lib/formatters.js'
+import {formatOutput, formatStatus, formatCurrency, formatPrice, formatDate} from '../../lib/formatters.js'
 
 export default class QuotesList extends BaseCommand {
   static override description = 'List quotes in Xero'
@@ -33,7 +33,7 @@ export default class QuotesList extends BaseCommand {
   private readonly lineItemColumns = [
     {key: 'description', header: 'Description'},
     {key: 'quantity', header: 'Qty', format: (v: unknown) => String(v ?? '')},
-    {key: 'unitAmount', header: 'Unit Price', format: (v: unknown) => formatCurrency(v)},
+    {key: 'unitAmount', header: 'Unit Price', format: (v: unknown) => formatPrice(v)},
     {key: 'taxType', header: 'Tax Type'},
     {key: 'accountCode', header: 'Account'},
     {key: 'lineAmount', header: 'Amount', format: (v: unknown) => formatCurrency(v)},
